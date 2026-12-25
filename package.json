@@ -1,0 +1,73 @@
+{
+  "name": "@nsmnia/payload-click-to-edit",
+  "version": "0.1.0",
+  "description": "Click an element in Payload's Live Preview to jump to its block and field in the admin.",
+  "keywords": [
+    "payload",
+    "payloadcms",
+    "payload-plugin",
+    "live-preview",
+    "visual-editing",
+    "click-to-edit"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "AI-INSTRUCTIONS.md"
+  ],
+  "author": "NSMNIA",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NSMNIA/payload-click-to-edit.git"
+  },
+  "homepage": "https://github.com/NSMNIA/payload-click-to-edit",
+  "bugs": {
+    "url": "https://github.com/NSMNIA/payload-click-to-edit/issues"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "default": "./dist/admin.js"
+    },
+    "./preview": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "peerDependencies": {
+    "payload": "^3.0.0",
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "jsdom": "^26.0.0",
+    "payload": "^3.94.1",
+    "react": "^19.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=18.20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
