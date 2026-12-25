@@ -36,7 +36,9 @@ describe("clickToEditPlugin", () => {
     const config = clickToEditPlugin()(existing) as Config;
     expect(config.admin?.user).toBe("users");
     expect(config.admin?.components?.providers).toHaveLength(2);
-    expect(config.admin?.components?.providers?.[0]).toBe("my-lib/provider#Provider");
+    expect(config.admin?.components?.providers?.[0]).toBe(
+      "my-lib/provider#Provider"
+    );
   });
 
   it("is idempotent", () => {

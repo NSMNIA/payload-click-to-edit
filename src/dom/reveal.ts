@@ -25,7 +25,8 @@ const poll = async <T>(
   return null;
 };
 
-const byId = (id: string) => document.querySelector<HTMLElement>(`[id="${id}"]`);
+const byId = (id: string) =>
+  document.querySelector<HTMLElement>(`[id="${id}"]`);
 
 const openRow = async (row: HTMLElement) => {
   const toggle = row.querySelector<HTMLElement>(".collapsible__toggle");
@@ -79,7 +80,11 @@ export const revealTarget = async ({
   for (const id of rowIds(path)) {
     // A nested row only exists once the row around it has rendered its fields.
     const parent: ParentNode = row ?? document;
-    row = await poll(() => byId(id), 2000, () => renderLazyFields(parent));
+    row = await poll(
+      () => byId(id),
+      2000,
+      () => renderLazyFields(parent)
+    );
     if (!row) {
       return null;
     }
@@ -96,11 +101,11 @@ export const revealTarget = async ({
       () => renderLazyFields(scope)
     );
     // The text may sit in a collapsed array item inside this block.
-    for (let round = 0; !field && row && round < 3; round += 1) {
-      const collapsed = row.querySelectorAll<HTMLElement>(
+    for (let round = 0; !field && round < 3; round += 1) {
+      const collapsed = row?.querySelectorAll<HTMLElement>(
         ".collapsible__toggle--collapsed"
       );
-      if (collapsed.length === 0) {
+      if (!collapsed || collapsed.length === 0) {
         break;
       }
       for (const toggle of collapsed) {

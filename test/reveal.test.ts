@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { revealTarget } from "../src/dom/reveal.js";
+import { $ } from "./helpers.js";
 
 /**
  * A stand-in for Payload's form: rows are `<div id="a-b-row-n">` with a
@@ -17,8 +18,8 @@ const row = (
   el.innerHTML = `<div class="collapsible"><button type="button" class="collapsible__toggle collapsible__toggle--${
     collapsed ? "collapsed" : "open"
   }"></button><div class="collapsible__content"><div class="render-fields"></div></div></div>`;
-  const toggle = el.querySelector("button")!;
-  const fields = el.querySelector<HTMLElement>(".render-fields")!;
+  const toggle = $<HTMLButtonElement>("button", el);
+  const fields = $(".render-fields", el);
   toggle.addEventListener("click", () => {
     const open = toggle.classList.contains("collapsible__toggle--collapsed");
     toggle.className = `collapsible__toggle collapsible__toggle--${open ? "open" : "collapsed"}`;
@@ -40,21 +41,27 @@ const row = (
 const input = (path: string, value: string) =>
   `<input id="field-${path.replaceAll(".", "__")}" value="${value}">`;
 
+/** jsdom has no layout; scrolling an element in is what triggers lazy rendering. */
+function scrollIntoViewStub(this: Element) {
+  this.dispatchEvent(new Event("rendered"));
+}
+
 describe("revealTarget", () => {
   beforeEach(() => {
-    // jsdom has no layout; scrolling an element in is what triggers lazy rendering.
-    Element.prototype.scrollIntoView = function scrollIntoView() {
-      this.dispatchEvent(new Event("rendered"));
-    };
+    Element.prototype.scrollIntoView = scrollIntoViewStub;
   });
   afterEach(() => {
     document.body.innerHTML = "";
   });
 
   it("focuses a field by its path inside a collapsed, lazily rendered row", async () => {
-    const section = row("layout-row-0", [input("layout.0.heading", "Welcome")], {
-      collapsed: true,
-    });
+    const section = row(
+      "layout-row-0",
+      [input("layout.0.heading", "Welcome")],
+      {
+        collapsed: true,
+      }
+    );
     document.body.append(section);
 
     const target = await revealTarget({ path: "layout.0.heading", text: "" });
@@ -94,7 +101,9 @@ describe("revealTarget", () => {
       text: "The quick brown fox",
     });
 
-    expect(target?.id).toBe("field-layout__0__fields__blocks__0__quotes__0__quote");
+    expect(target?.id).toBe(
+      "field-layout__0__fields__blocks__0__quotes__0__quote"
+    );
     expect(document.activeElement).toBe(target);
   });
 
@@ -102,13 +111,18 @@ describe("revealTarget", () => {
     const section = row("layout-row-0", [input("layout.0.heading", "Welcome")]);
     document.body.append(section);
 
-    const target = await revealTarget({ path: "layout.0", text: "something else" });
+    const target = await revealTarget({
+      path: "layout.0",
+      text: "something else",
+    });
 
     expect(target).toBe(section);
     expect(document.activeElement).toBe(document.body);
   });
 
   it("gives up when a row does not exist", async () => {
-    expect(await revealTarget({ path: "layout.9.heading", text: "" })).toBeNull();
+    expect(
+      await revealTarget({ path: "layout.9.heading", text: "" })
+    ).toBeNull();
   });
 }, 15_000);

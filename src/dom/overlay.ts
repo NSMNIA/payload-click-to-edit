@@ -6,7 +6,10 @@ export interface OverlayOptions {
   adminOrigin: string;
   /** Text of the hover label. Default: `Edit: <label>`. */
   formatLabel?: (label: string) => string;
-  /** Outline colour. Default `#2563eb`. */
+  /**
+   * Highlight colour: any CSS colour (`#e11d48`, `rgb(…)`, `tomato`,
+   * `var(--brand)`). Default `#2563eb`.
+   */
   color?: string;
 }
 
@@ -32,8 +35,18 @@ const getClickedText = (target: Element): string => {
   if (target instanceof HTMLImageElement) {
     return target.alt.trim();
   }
-  return (target.textContent ?? "").replaceAll(/\s+/g, " ").trim().slice(0, MAX_TEXT);
+  return (target.textContent ?? "")
+    .replaceAll(/\s+/gu, " ")
+    .trim()
+    .slice(0, MAX_TEXT);
 };
+
+/** Innermost editable element: a field wins over the block around it. */
+const findEditable = (target: EventTarget | null) =>
+  target instanceof Element ? target.closest(`[${PATH_ATTRIBUTE}]`) : null;
+
+/** Default hover label. */
+export const defaultFormatLabel = (label: string): string => `Edit: ${label}`;
 
 /**
  * Outline the editable element under the cursor and report clicks to the
@@ -41,14 +54,14 @@ const getClickedText = (target: Element): string => {
  */
 export const mountOverlay = ({
   adminOrigin,
-  formatLabel = (label) => `Edit: ${label}`,
+  formatLabel = defaultFormatLabel,
   color = "#2563eb",
 }: OverlayOptions): (() => void) => {
   const box = document.createElement("div");
   const tag = document.createElement("span");
   box.style.cssText =
     "position:fixed;pointer-events:none;z-index:2147483647;display:none;" +
-    `outline:2px solid ${color};outline-offset:-2px;background:${color}14;` +
+    `outline:2px solid ${color};outline-offset:-2px;background:color-mix(in srgb, ${color} 8%, transparent);` +
     "transition:top .06s,left .06s,width .06s,height .06s";
   tag.style.cssText =
     `position:absolute;top:0;left:0;background:${color};color:#fff;` +
@@ -70,13 +83,11 @@ export const mountOverlay = ({
     box.style.width = `${rect.width}px`;
     box.style.height = `${rect.height}px`;
     tag.textContent = formatLabel(
-      current.getAttribute(LABEL_ATTRIBUTE) ?? current.getAttribute(PATH_ATTRIBUTE) ?? ""
+      current.getAttribute(LABEL_ATTRIBUTE) ??
+        current.getAttribute(PATH_ATTRIBUTE) ??
+        ""
     );
   };
-
-  /** Innermost editable element: a field wins over the block around it. */
-  const findEditable = (target: EventTarget | null) =>
-    target instanceof Element ? target.closest(`[${PATH_ATTRIBUTE}]`) : null;
 
   const onOver = (event: MouseEvent) => {
     current = findEditable(event.target);

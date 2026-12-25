@@ -7,10 +7,10 @@ export const toPath = (path: FormPath): string =>
 
 /** Paths come from another window, so only accept plain identifiers and dots. */
 export const isSafePath = (path: unknown): path is string =>
-  typeof path === "string" && /^[\w.-]+$/.test(path);
+  typeof path === "string" && /^[\w.-]+$/u.test(path);
 
 /** `true` when the path ends in an array/blocks index, i.e. it names a row. */
-export const isRowPath = (path: string): boolean => /(^|\.)\d+$/.test(path);
+export const isRowPath = (path: string): boolean => /(?:^|\.)\d+$/u.test(path);
 
 /**
  * DOM ids Payload gives to the rows a path runs through, outermost first.
@@ -19,7 +19,7 @@ export const isRowPath = (path: string): boolean => /(^|\.)\d+$/.test(path);
 export const rowIds = (path: string): string[] => {
   const segments = path.split(".");
   return segments.flatMap((segment, index) =>
-    /^\d+$/.test(segment)
+    /^\d+$/u.test(segment)
       ? [`${segments.slice(0, index).join("-")}-row-${segment}`]
       : []
   );

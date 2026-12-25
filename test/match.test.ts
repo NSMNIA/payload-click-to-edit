@@ -21,13 +21,13 @@ describe("normalise", () => {
   });
 });
 
-describe("findBestField", () => {
-  const build = (html: string) => {
-    const root = document.createElement("div");
-    root.innerHTML = html;
-    return root;
-  };
+const build = (html: string) => {
+  const root = document.createElement("div");
+  root.innerHTML = html;
+  return root;
+};
 
+describe("findBestField", () => {
   it("picks the input holding the clicked text", () => {
     const root = build(
       '<input id="a" value="Contact us"><input id="b" value="Our story"><textarea id="c">Long text here</textarea>'
@@ -44,7 +44,9 @@ describe("findBestField", () => {
   });
 
   it("reads rich text editors", () => {
-    const root = build('<div id="rt" contenteditable="true">Some <b>rich</b> text</div>');
+    const root = build(
+      '<div id="rt" contenteditable="true">Some <b>rich</b> text</div>'
+    );
     expect(findBestField(root, "rich text")?.id).toBe("rt");
   });
 
@@ -56,6 +58,8 @@ describe("findBestField", () => {
   });
 
   it("returns null when nothing matches", () => {
-    expect(findBestField(build('<input value="abc def">'), "xyz uvw")).toBeNull();
+    expect(
+      findBestField(build('<input value="abc def">'), "xyz uvw")
+    ).toBeNull();
   });
 });

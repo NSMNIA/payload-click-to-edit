@@ -3,7 +3,7 @@ export const FIELD_SELECTOR =
   'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]';
 
 export const normalise = (value: string): string =>
-  value.replaceAll(/\s+/g, " ").trim().toLowerCase();
+  value.replaceAll(/\s+/gu, " ").trim().toLowerCase();
 
 /**
  * How well a field value fits the clicked text: 3 identical, 2 the field

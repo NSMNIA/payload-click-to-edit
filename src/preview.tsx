@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
-import { mountOverlay } from "./dom/overlay.js";
+import { defaultFormatLabel, mountOverlay } from "./dom/overlay.js";
 import type { OverlayOptions } from "./dom/overlay.js";
 
-export interface ClickToEditProps extends Partial<OverlayOptions> {}
+export type ClickToEditProps = Partial<OverlayOptions>;
 
 /** Where the admin lives, as seen from inside its Live Preview iframe. */
 const detectAdminOrigin = (): string => {
@@ -27,18 +27,29 @@ const detectAdminOrigin = (): string => {
  * Render once on the page, only while previewing (e.g. in draft mode). Does
  * nothing unless the page is inside an iframe, so visitors never see it.
  */
-export const ClickToEdit = ({ adminOrigin, ...options }: ClickToEditProps) => {
+export const ClickToEdit = ({
+  adminOrigin,
+  color,
+  formatLabel,
+}: ClickToEditProps) => {
+  // Read the latest formatLabel without re-mounting the overlay when an inline
+  // function changes identity on every render.
+  const formatLabelRef = useRef(formatLabel);
+  useEffect(() => {
+    formatLabelRef.current = formatLabel;
+  });
+
   useEffect(() => {
     if (window.self === window.top) {
       return;
     }
     return mountOverlay({
-      ...options,
       adminOrigin: adminOrigin ?? detectAdminOrigin(),
+      color,
+      formatLabel: (label) =>
+        (formatLabelRef.current ?? defaultFormatLabel)(label),
     });
-    // The options are plain values; re-mounting on every render isn't needed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adminOrigin, options.color]);
+  }, [adminOrigin, color]);
 
   return null;
 };

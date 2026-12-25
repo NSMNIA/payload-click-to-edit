@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mountOverlay } from "../src/dom/overlay.js";
 import { editable } from "../src/shared.js";
+import { $ } from "./helpers.js";
 
 const attrs = (props: Record<string, string>) =>
   Object.entries(props)
@@ -19,6 +20,9 @@ describe("editable", () => {
     expect(editable("title")).toEqual({ "data-payload-path": "title" });
   });
 });
+
+/** The outline element the overlay appends to the body. */
+const box = () => $("body > div:last-child");
 
 describe("mountOverlay", () => {
   let unmount: (() => void) | undefined;
@@ -43,7 +47,7 @@ describe("mountOverlay", () => {
 
   it("reports the innermost editable element, with clean text", () => {
     const post = setup();
-    document.querySelector("h1")!.click();
+    $("h1").click();
     expect(post).toHaveBeenCalledWith(
       {
         path: "layout.0.heading",
@@ -56,7 +60,7 @@ describe("mountOverlay", () => {
 
   it("falls back to the enclosing block for unmarked elements", () => {
     const post = setup();
-    document.getElementById("plain")!.click();
+    $("#plain").click();
     expect(post).toHaveBeenCalledWith(
       expect.objectContaining({ path: "layout.0", text: "Unmarked text" }),
       "https://admin.example.com"
@@ -65,13 +69,13 @@ describe("mountOverlay", () => {
 
   it("ignores clicks outside editable elements", () => {
     const post = setup();
-    document.getElementById("outside")!.click();
+    $("#outside").click();
     expect(post).not.toHaveBeenCalled();
   });
 
   it("blocks the default action, except with Cmd/Ctrl held", () => {
     setup();
-    const link = document.getElementById("link")!;
+    const link = $("#link");
     const plain = new MouseEvent("click", { bubbles: true, cancelable: true });
     link.dispatchEvent(plain);
     expect(plain.defaultPrevented).toBe(true);
@@ -87,12 +91,33 @@ describe("mountOverlay", () => {
 
   it("shows a label on hover and cleans up on unmount", () => {
     setup();
-    document
-      .querySelector("h1")!
-      .dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    $("h1").dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
     expect(document.body.textContent).toContain("Edit: heading");
     unmount?.();
     unmount = undefined;
     expect(document.body.textContent).not.toContain("Edit: heading");
+  });
+
+  describe("colour", () => {
+    it("uses the default colour", () => {
+      setup();
+      expect(box().style.cssText).toContain("rgb(37, 99, 235)");
+    });
+
+    it("accepts any CSS colour, not just hex", () => {
+      document.body.innerHTML = "<p>x</p>";
+      unmount = mountOverlay({
+        adminOrigin: "https://admin.example.com",
+        color: "rgb(220, 38, 38)",
+      });
+      expect(box().style.cssText).toContain("rgb(220, 38, 38)");
+      unmount();
+
+      unmount = mountOverlay({
+        adminOrigin: "https://admin.example.com",
+        color: "tomato",
+      });
+      expect(box().style.cssText).toContain("tomato");
+    });
   });
 });

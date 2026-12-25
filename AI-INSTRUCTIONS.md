@@ -1,9 +1,6 @@
 # Implementing `@nsmnia/payload-click-to-edit` (instructions for AI agents)
 
-You are adding click-to-edit to a Payload CMS 3 project: clicking an element in
-Live Preview opens the matching block and field in the admin. Follow these steps
-in order. Read the project's own conventions (CLAUDE.md, AGENTS.md, lint rules)
-first and follow them.
+You are adding click-to-edit to a Payload CMS 3 project: clicking an element in Live Preview opens the matching block and field in the admin. Follow these steps in order. Read the project's own conventions (CLAUDE.md, AGENTS.md, lint rules) first and follow them.
 
 The package has three parts, and all three are required:
 
@@ -57,12 +54,14 @@ export default buildConfig({
 Render `<ClickToEdit />` once in the root layout of the frontend, **gated by preview mode**. It is a client component, so it can be rendered from a server layout.
 
 ```tsx
-import { draftMode } from "next/headers";
 import { ClickToEdit } from "@nsmnia/payload-click-to-edit/preview";
+import { draftMode } from "next/headers";
 
 const { isEnabled } = await draftMode();
 // ...
-{isEnabled && <ClickToEdit />}
+{
+  isEnabled && <ClickToEdit />;
+}
 ```
 
 If the layout is static (e.g. uses Cache Components / PPR), render it where the project already reads `draftMode()` or put it inside a `<Suspense>` as the project does for other draft-only UI. Do **not** make a static layout dynamic just for this: follow the pattern the project uses for its existing live-preview listener.
@@ -93,16 +92,18 @@ Derive paths from the **collection config**, not from the data shape you happen 
 In the component that maps a blocks field to components, give each block's root the attributes, using the index from the `map`. Prefer spreading onto an **existing** root element. If a component returns several siblings or a fragment, wrap it with `<Editable>` (renders `display: contents`, no layout impact).
 
 ```tsx
-{layout.map((block, index) => (
-  <Editable
-    key={block.id}
-    enabled={isPreview}
-    path={["layout", index]}
-    label={block.blockType}
-  >
-    <Block {...block} />
-  </Editable>
-))}
+{
+  layout.map((block, index) => (
+    <Editable
+      key={block.id}
+      enabled={isPreview}
+      path={["layout", index]}
+      label={block.blockType}
+    >
+      <Block {...block} />
+    </Editable>
+  ));
+}
 ```
 
 For blocks nested in blocks, use the full path (`["layout", i, "fields", "blocks", j]`).

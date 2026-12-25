@@ -1,8 +1,6 @@
 # @nsmnia/payload-click-to-edit
 
-Click an element in Payload's **Live Preview** and jump straight to the block
-and field behind it in the admin: the row opens, scrolls into view and the
-input gets focus.
+Click an element in Payload's **Live Preview** and jump straight to the block and field behind it in the admin: the row opens, scrolls into view and the input gets focus.
 
 - Works for blocks (nested ones too), arrays, groups and plain fields, in any collection or global.
 - Zero-config for text: if an element isn't marked, the clicked text is matched against the inputs of the enclosing block.
@@ -44,13 +42,12 @@ Then regenerate the import map: `payload generate:importmap`.
 
 ### 2. Render the overlay in your preview
 
-Render `<ClickToEdit />` once, **only while previewing** (for Next.js: in draft mode).
-It does nothing unless the page is inside an iframe.
+Render `<ClickToEdit />` once, **only while previewing** (for Next.js: in draft mode). It does nothing unless the page is inside an iframe.
 
 ```tsx
+import { ClickToEdit } from "@nsmnia/payload-click-to-edit/preview";
 // app/(frontend)/layout.tsx
 import { draftMode } from "next/headers";
-import { ClickToEdit } from "@nsmnia/payload-click-to-edit/preview";
 
 export default async function Layout({ children }) {
   const { isEnabled } = await draftMode();
@@ -67,47 +64,48 @@ export default async function Layout({ children }) {
 
 ### 3. Mark what is editable
 
-`editable(path, label?)` returns the attributes; spread them on any element.
-The path is the field's **form path**, the same dotted path Payload uses
-(`layout.2.fields.blocks.0.heading`).
+`editable(path, label?)` returns the attributes; spread them on any element. The path is the field's **form path**, the same dotted path Payload uses (`layout.2.fields.blocks.0.heading`).
 
 ```tsx
 import { editable } from "@nsmnia/payload-click-to-edit";
 
 // A block in a `layout` blocks field
-{layout.map((block, index) => (
-  <section key={block.id} {...(isPreview && editable(["layout", index], block.blockType))}>
-    ...
-  </section>
-))}
+{
+  layout.map((block, index) => (
+    <section
+      key={block.id}
+      {...(isPreview && editable(["layout", index], block.blockType))}
+    >
+      ...
+    </section>
+  ));
+}
 
 // A plain field, in any collection
-<h1 {...(isPreview && editable("title"))}>{doc.title}</h1>
+<h1 {...(isPreview && editable("title"))}>{doc.title}</h1>;
 ```
 
-No wrapper element handy (a component that returns several siblings)? Use `<Editable>`,
-which adds a box-less `display: contents` element and leaves the layout untouched:
+No wrapper element handy (a component that returns several siblings)? Use `<Editable>`, which adds a box-less `display: contents` element and leaves the layout untouched:
 
 ```tsx
 import { Editable } from "@nsmnia/payload-click-to-edit/react";
 
-<Editable enabled={isPreview} path={["layout", index, "fields", "blocks", i]} label={inner.blockType}>
+<Editable
+  enabled={isPreview}
+  path={["layout", index, "fields", "blocks", i]}
+  label={inner.blockType}
+>
   <InnerBlock {...inner} />
-</Editable>
+</Editable>;
 ```
 
-Gate these on your preview flag. `{...false}` spreads nothing, and
-`<Editable enabled={false}>` renders just its children, so production HTML is unchanged.
+Gate these on your preview flag. `{...false}` spreads nothing, and `<Editable enabled={false}>` renders just its children, so production HTML is unchanged.
 
-**The innermost marked element wins.** Mark a block, and mark its heading inside it for
-exact targeting; clicking anywhere else in the block still opens the block.
+**The innermost marked element wins.** Mark a block, and mark its heading inside it for exact targeting; clicking anywhere else in the block still opens the block.
 
 ## Let an AI agent set it up
 
-[`AI-INSTRUCTIONS.md`](./AI-INSTRUCTIONS.md) is a step-by-step guide written for coding agents
-(Claude Code, Cursor, …): what to inspect in your project, how to derive the right field
-paths, how to verify. It ships in the npm package, so after installing you can tell your
-agent: *"Set up @nsmnia/payload-click-to-edit following `node_modules/@nsmnia/payload-click-to-edit/AI-INSTRUCTIONS.md`."*
+[`AI-INSTRUCTIONS.md`](./AI-INSTRUCTIONS.md) is a step-by-step guide written for coding agents (Claude Code, Cursor, …): what to inspect in your project, how to derive the right field paths, how to verify. It ships in the npm package, so after installing you can tell your agent: _"Set up @nsmnia/payload-click-to-edit following `node_modules/@nsmnia/payload-click-to-edit/AI-INSTRUCTIONS.md`."_
 
 ## How a click is resolved
 
@@ -123,18 +121,24 @@ Cmd/Ctrl-click is never intercepted, so you can still follow links in the previe
 
 ### `clickToEditPlugin(options?)`
 
-| Option | Default | |
+| Option | Default |  |
 | --- | --- | --- |
 | `enabled` | `true` | Turn the plugin off without removing it. |
 | `allowedOrigins` | `[]` | Origins the preview is served from when that isn't the admin's own origin, e.g. `["https://www.example.com"]`. The admin's own origin is always accepted. |
 
 ### `<ClickToEdit />`
 
-| Prop | Default | |
+| Prop | Default |  |
 | --- | --- | --- |
 | `adminOrigin` | detected | Origin of the admin framing the page. Detected from `ancestorOrigins` / `document.referrer`; set it if your setup hides both. Messages are only sent to this origin. |
 | `formatLabel` | `` (l) => `Edit: ${l}` `` | Text of the hover label (translate it here). |
-| `color` | `#2563eb` | Outline colour. |
+| `color` | `#2563eb` | Highlight colour: any CSS colour (`#e11d48`, `rgb(…)`, `tomato`, `var(--brand)`). The fill is the same colour at 8%. |
+
+### Matching your brand
+
+```tsx
+<ClickToEdit color="#e11d48" formatLabel={(label) => `Bewerk: ${label}`} />
+```
 
 ## Frontend on another domain
 
@@ -142,31 +146,23 @@ Set `allowedOrigins` in the plugin and, if detection fails, `adminOrigin` on `<C
 
 ## Requirements and gotchas
 
-- **Your site must allow being framed by the admin.** If you send `X-Frame-Options: DENY`,
-  Live Preview shows a blank pane. Use `SAMEORIGIN` (same origin) or a CSP
-  `frame-ancestors` listing the admin origin.
-- **Local `http://` + `upgrade-insecure-requests`**: browsers may upgrade the redirect
-  Payload's preview route performs to `https://localhost` and fail to load the iframe.
-  Drop that CSP directive in development.
-- **Fields in another tab** (e.g. an SEO tab) aren't rendered until their tab is active, so
-  they can't be focused. Block and array rows work.
-- Text matching picks the first best match; if two fields in one block hold identical text,
-  mark the element with its field path.
-- Forms render rows lazily: the first click in a deep block can take a moment while Payload
-  renders it. The plugin waits up to a few seconds.
+- **Your site must allow being framed by the admin.** If you send `X-Frame-Options: DENY`, Live Preview shows a blank pane. Use `SAMEORIGIN` (same origin) or a CSP `frame-ancestors` listing the admin origin.
+- **Local `http://` + `upgrade-insecure-requests`**: browsers may upgrade the redirect Payload's preview route performs to `https://localhost` and fail to load the iframe. Drop that CSP directive in development.
+- **Fields in another tab** (e.g. an SEO tab) aren't rendered until their tab is active, so they can't be focused. Block and array rows work.
+- Text matching picks the first best match; if two fields in one block hold identical text, mark the element with its field path.
+- Forms render rows lazily: the first click in a deep block can take a moment while Payload renders it. The plugin waits up to a few seconds.
 
 ## Security
 
-The admin only acts on messages that (1) come from an origin in `allowedOrigins` or its own
-origin, (2) were sent by an `<iframe>` of the current page, and (3) carry a path made of
-word characters, dots and dashes. The preview only posts to the admin origin it was given.
-Paths are only used to look up DOM ids, never evaluated.
+The admin only acts on messages that (1) come from an origin in `allowedOrigins` or its own origin, (2) were sent by an `<iframe>` of the current page, and (3) carry a path made of word characters, dots and dashes. The preview only posts to the admin origin it was given. Paths are only used to look up DOM ids, never evaluated.
 
 ## Development
 
 ```sh
 pnpm install
-pnpm test        # unit + jsdom tests
+pnpm test         # unit + jsdom tests
+pnpm lint         # oxlint (Ultracite presets)
+pnpm format       # oxfmt; `pnpm format:check` in CI
 pnpm typecheck
 pnpm build
 ```

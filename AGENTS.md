@@ -25,6 +25,8 @@ test/             vitest + jsdom
 ```sh
 pnpm install
 pnpm test        # must pass
+pnpm lint        # oxlint (Ultracite presets), must pass
+pnpm format      # oxfmt; format:check runs in CI
 pnpm typecheck
 pnpm build       # tsc → dist (no bundler on purpose: keeps "use client" directives)
 ```
@@ -41,10 +43,15 @@ pnpm build       # tsc → dist (no bundler on purpose: keeps "use client" direc
 
 ## Releasing
 
-1. `pnpm test && pnpm typecheck && pnpm build`
-2. `npm pack --dry-run`: only `dist`, `README.md`, `LICENSE`, `AI-INSTRUCTIONS.md`, `package.json`.
-3. `npm version <patch|minor|major>` (creates a commit and tag), `git push --follow-tags`.
-4. `pnpm publish` (`prepublishOnly` re-runs typecheck, tests and build).
-5. In a scratch Payload project: install the published version and run through `AI-INSTRUCTIONS.md`.
+Releases are published by GitHub Actions (`.github/workflows/publish.yml`) with npm trusted publishing: no npm token is stored anywhere.
+
+One-time setup on npmjs.com: the package → Settings → **Trusted Publisher** → GitHub Actions → organization `NSMNIA`, repository `payload-click-to-edit`, workflow `publish.yml`.
+
+To release:
+
+1. `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build`, and `npm pack --dry-run` (only `dist`, `README.md`, `LICENSE`, `AI-INSTRUCTIONS.md`, `package.json`).
+2. `npm version <patch|minor|major>` (bumps `package.json`, commits, creates the `vX.Y.Z` tag).
+3. `git push --follow-tags`. The workflow checks the tag matches `package.json`, runs lint, typecheck, tests and build, publishes with provenance and then creates the GitHub release with generated notes. Pre-release versions (`1.0.0-beta.1`) are published under the `next` dist-tag.
+4. In a scratch Payload project: install the published version and run through `AI-INSTRUCTIONS.md`.
 
 Breaking changes to the `data-payload-path` attribute or the message format need a major bump (older admin/preview pairs must keep working within a major).
