@@ -50,8 +50,7 @@ One-time setup on npmjs.com: the package → Settings → **Trusted Publisher** 
 To release:
 
 1. `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build`, and `npm pack --dry-run` (only `dist`, `README.md`, `LICENSE`, `AI-INSTRUCTIONS.md`, `package.json`).
-2. `npm version <patch|minor|major>` (bumps `package.json`, commits, creates the `vX.Y.Z` tag).
-3. `git push --follow-tags`. The workflow checks the tag matches `package.json`, runs lint, typecheck, tests and build, publishes with provenance and then creates the GitHub release with generated notes. Pre-release versions (`1.0.0-beta.1`) are published under the `next` dist-tag.
-4. In a scratch Payload project: install the published version and run through `AI-INSTRUCTIONS.md`.
+2. `pnpm release:patch` (or `release:minor` / `release:major`). It runs `npm version` (bumps `package.json`, commits, creates the `vX.Y.Z` tag) and then `git push --follow-tags`. For a pre-release, run `npm version prerelease --preid=beta && git push --follow-tags` by hand. The workflow checks the tag matches `package.json`, runs lint, typecheck, tests and build, publishes with provenance and then creates the GitHub release with generated notes. Pre-release versions (`1.0.0-beta.1`) are published under the `next` dist-tag.
+3. In a scratch Payload project: install the published version and run through `AI-INSTRUCTIONS.md`.
 
 Breaking changes to the `data-payload-path` attribute or the message format need a major bump (older admin/preview pairs must keep working within a major).

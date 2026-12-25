@@ -1,11 +1,28 @@
+import { isRowPath } from "../path.js";
 import { LABEL_ATTRIBUTE, MESSAGE_TYPE, PATH_ATTRIBUTE } from "../shared.js";
 import type { ClickToEditMessage } from "../shared.js";
+
+/** What the highlighted element is, shown in the hover label. */
+export type TargetKind =
+  | "block"
+  | "field"
+  | "heading"
+  | "text"
+  | "link"
+  | "button"
+  | "image"
+  | "video"
+  | "item"
+  | "input";
 
 export interface OverlayOptions {
   /** Origin of the admin that frames this page; messages are only sent there. */
   adminOrigin: string;
-  /** Text of the hover label. Default: `Edit: <label>`. */
-  formatLabel?: (label: string) => string;
+  /**
+   * Text of the hover label, from the block's label and what is highlighted
+   * (`"button"`, `"heading"`, …). Default: `Edit: hero · button`.
+   */
+  formatLabel?: (label: string, kind: TargetKind) => string;
   /**
    * Highlight colour: any CSS colour (`#e11d48`, `rgb(…)`, `tomato`,
    * `var(--brand)`). Default `#2563eb`.
@@ -35,18 +52,106 @@ const getClickedText = (target: Element): string => {
   if (target instanceof HTMLImageElement) {
     return target.alt.trim();
   }
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement
+  ) {
+    return target.value.trim() || target.placeholder.trim();
+  }
   return (target.textContent ?? "")
     .replaceAll(/\s+/gu, " ")
     .trim()
     .slice(0, MAX_TEXT);
 };
 
-/** Innermost editable element: a field wins over the block around it. */
-const findEditable = (target: EventTarget | null) =>
-  target instanceof Element ? target.closest(`[${PATH_ATTRIBUTE}]`) : null;
+/** Elements that carry content of their own: what you point at is one of these. */
+const CONTENT_SELECTOR =
+  "a, button, h1, h2, h3, h4, h5, h6, p, li, img, picture, video, blockquote, figcaption, label, summary, dt, dd, th, td, input, textarea, select";
+
+const kindOf = (el: Element): TargetKind => {
+  const tag = el.tagName.toLowerCase();
+  if (/^h[1-6]$/u.test(tag)) {
+    return "heading";
+  }
+  switch (tag) {
+    case "a": {
+      return "link";
+    }
+    case "button": {
+      return "button";
+    }
+    case "img":
+    case "picture": {
+      return "image";
+    }
+    case "video": {
+      return "video";
+    }
+    case "li":
+    case "th":
+    case "td": {
+      return "item";
+    }
+    case "input":
+    case "textarea":
+    case "select": {
+      return "input";
+    }
+    default: {
+      return "text";
+    }
+  }
+};
+
+const hasOwnText = (el: Element): boolean =>
+  [...el.childNodes].some(
+    (node) =>
+      node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim())
+  );
+
+export interface ResolvedTarget {
+  /** The marked element the path comes from. */
+  editable: Element;
+  /** The element to outline: the thing under the cursor. */
+  highlight: Element;
+  kind: TargetKind;
+}
+
+/**
+ * What a hover or click means. A field marker (`layout.0.heading`) names
+ * exactly one thing. Inside a block marker (`layout.0`) the outline goes to
+ * the content element under the cursor (button, link, heading, paragraph,
+ * image…), or the bare element holding text, and only to the whole block when
+ * the cursor is on padding or empty space.
+ */
+export const resolveTarget = (
+  target: EventTarget | null
+): ResolvedTarget | null => {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const editable = target.closest(`[${PATH_ATTRIBUTE}]`);
+  if (!editable) {
+    return null;
+  }
+  if (!isRowPath(editable.getAttribute(PATH_ATTRIBUTE) ?? "")) {
+    return { editable, highlight: editable, kind: "field" };
+  }
+  const content = target.closest(CONTENT_SELECTOR);
+  if (content && content !== editable && editable.contains(content)) {
+    return { editable, highlight: content, kind: kindOf(content) };
+  }
+  if (target !== editable && hasOwnText(target)) {
+    return { editable, highlight: target, kind: "text" };
+  }
+  return { editable, highlight: editable, kind: "block" };
+};
 
 /** Default hover label. */
-export const defaultFormatLabel = (label: string): string => `Edit: ${label}`;
+export const defaultFormatLabel = (label: string, kind: TargetKind): string =>
+  kind === "block" || kind === "field"
+    ? `Edit: ${label}`
+    : `Edit: ${label} · ${kind}`;
 
 /**
  * Outline the editable element under the cursor and report clicks to the
@@ -64,15 +169,15 @@ export const mountOverlay = ({
     `outline:2px solid ${color};outline-offset:-2px;background:color-mix(in srgb, ${color} 8%, transparent);` +
     "transition:top .06s,left .06s,width .06s,height .06s";
   tag.style.cssText =
-    `position:absolute;top:0;left:0;background:${color};color:#fff;` +
+    `position:absolute;top:-22px;left:0;background:${color};color:#fff;` +
     "font:600 11px/1 system-ui,sans-serif;padding:4px 6px;white-space:nowrap";
   box.append(tag);
   document.body.append(box);
 
-  let current: Element | null = null;
+  let current: ResolvedTarget | null = null;
 
   const place = () => {
-    const rect = current ? getRect(current) : null;
+    const rect = current ? getRect(current.highlight) : null;
     if (!current || !rect) {
       box.style.display = "none";
       return;
@@ -83,14 +188,17 @@ export const mountOverlay = ({
     box.style.width = `${rect.width}px`;
     box.style.height = `${rect.height}px`;
     tag.textContent = formatLabel(
-      current.getAttribute(LABEL_ATTRIBUTE) ??
-        current.getAttribute(PATH_ATTRIBUTE) ??
-        ""
+      current.editable.getAttribute(LABEL_ATTRIBUTE) ??
+        current.editable.getAttribute(PATH_ATTRIBUTE) ??
+        "",
+      current.kind
     );
+    // Above the box so small targets (a button) stay visible; below near the top edge.
+    tag.style.top = rect.top < 26 ? "100%" : "-22px";
   };
 
   const onOver = (event: MouseEvent) => {
-    current = findEditable(event.target);
+    current = resolveTarget(event.target);
     place();
   };
 
@@ -99,15 +207,18 @@ export const mountOverlay = ({
     if (event.metaKey || event.ctrlKey) {
       return;
     }
-    const editable = findEditable(event.target);
-    if (!editable || !(event.target instanceof Element)) {
+    const resolved = resolveTarget(event.target);
+    if (!resolved || !(event.target instanceof Element)) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     const message: ClickToEditMessage = {
-      path: editable.getAttribute(PATH_ATTRIBUTE) ?? "",
-      text: getClickedText(event.target),
+      path: resolved.editable.getAttribute(PATH_ATTRIBUTE) ?? "",
+      // On padding the whole block's text is meaningless, so use what was hit.
+      text: getClickedText(
+        resolved.kind === "block" ? event.target : resolved.highlight
+      ),
       type: MESSAGE_TYPE,
     };
     window.parent.postMessage(message, adminOrigin);

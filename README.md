@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/hero.png" alt="Clicking the heading in Payload's Live Preview opens the Heading field in the admin" width="100%" />
+</p>
+
 # @nsmnia/payload-click-to-edit
 
 Click an element in Payload's **Live Preview** and jump straight to the block and field behind it in the admin: the row opens, scrolls into view and the input gets focus.
@@ -101,7 +105,7 @@ import { Editable } from "@nsmnia/payload-click-to-edit/react";
 
 Gate these on your preview flag. `{...false}` spreads nothing, and `<Editable enabled={false}>` renders just its children, so production HTML is unchanged.
 
-**The innermost marked element wins.** Mark a block, and mark its heading inside it for exact targeting; clicking anywhere else in the block still opens the block.
+**The innermost marked element wins.** Mark a block, and mark its heading inside it for exact targeting. Marking only the block is enough to outline the exact element under the cursor (see below).
 
 ## Let an AI agent set it up
 
@@ -114,6 +118,8 @@ Gate these on your preview flag. `{...false}` spreads nothing, and `<Editable en
 | An element marked with a field path (`layout.0.heading`) | that path | the rows above open, the field is focused |
 | An element inside a block row (`layout.0`), not marked itself | the block's path + the **clicked text** | the row opens; the input whose value best matches the text is focused, otherwise the row is highlighted |
 | Anything not inside a marked element | – | normal click |
+
+**What gets outlined.** The outline follows the element you point at, not the whole block: a button in a hero outlines the button, a heading outlines the heading. Inside a block marker the overlay picks the closest `a`, `button`, heading, `p`, `li`, `img`, `blockquote`, form control and similar, or an element holding its own text. Only padding and empty space outline the whole block. The label says what it is (`Edit: hero · link`). An element with its own field marker is outlined as a whole.
 
 Cmd/Ctrl-click is never intercepted, so you can still follow links in the preview.
 
@@ -131,13 +137,16 @@ Cmd/Ctrl-click is never intercepted, so you can still follow links in the previe
 | Prop | Default |  |
 | --- | --- | --- |
 | `adminOrigin` | detected | Origin of the admin framing the page. Detected from `ancestorOrigins` / `document.referrer`; set it if your setup hides both. Messages are only sent to this origin. |
-| `formatLabel` | `` (l) => `Edit: ${l}` `` | Text of the hover label (translate it here). |
+| `formatLabel` | `` (label, kind) => `Edit: ${label} · ${kind}` `` | Text of the hover label (translate it here). `kind` is `heading`, `text`, `link`, `button`, `image`, `video`, `item`, `input`, `field` or `block`; the default leaves it out for `field` and `block`. |
 | `color` | `#2563eb` | Highlight colour: any CSS colour (`#e11d48`, `rgb(…)`, `tomato`, `var(--brand)`). The fill is the same colour at 8%. |
 
 ### Matching your brand
 
 ```tsx
-<ClickToEdit color="#e11d48" formatLabel={(label) => `Bewerk: ${label}`} />
+<ClickToEdit
+  color="#e11d48"
+  formatLabel={(label, kind) => `Bewerk: ${label} (${kind})`}
+/>
 ```
 
 ## Frontend on another domain

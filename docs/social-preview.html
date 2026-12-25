@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>payload-click-to-edit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --accent: #2563eb;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --line: #e2e8f0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+      }
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(
+            900px 420px at 85% -10%,
+            rgba(59, 130, 246, 0.35),
+            transparent 60%
+          ),
+          radial-gradient(
+            700px 380px at -5% 110%,
+            rgba(99, 102, 241, 0.28),
+            transparent 60%
+          ),
+          #0b1020;
+        position: relative;
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+          linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.035) 1px,
+            transparent 1px
+          );
+        background-size: 32px 32px;
+        mask-image: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.9),
+          transparent 85%
+        );
+      }
+
+      header {
+        position: absolute;
+        left: 56px;
+        top: 40px;
+        right: 56px;
+      }
+      .pkg {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font:
+          500 13px "JetBrains Mono",
+          monospace;
+        color: #bfdbfe;
+        background: rgba(37, 99, 235, 0.18);
+        border: 1px solid rgba(147, 197, 253, 0.3);
+        padding: 6px 12px;
+        border-radius: 999px;
+      }
+      h1 {
+        margin-top: 16px;
+        font-size: 52px;
+        line-height: 1.05;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: #fff;
+      }
+      h1 span {
+        color: #60a5fa;
+      }
+      .tag {
+        margin-top: 12px;
+        font-size: 18px;
+        color: #cbd5e1;
+        white-space: nowrap;
+        line-height: 1.45;
+      }
+
+      .panel {
+        position: absolute;
+        top: 218px;
+        width: 540px;
+        height: 388px;
+        background: #fff;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow:
+          0 30px 60px -20px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .panel.preview {
+        left: 56px;
+      }
+      .panel.admin {
+        right: 56px;
+      }
+      .label {
+        position: absolute;
+        top: 190px;
+        font: 600 12px "Inter";
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #94a3b8;
+      }
+      .label.l {
+        left: 58px;
+      }
+      .label.r {
+        right: 58px;
+      }
+
+      /* browser */
+      .bar {
+        height: 38px;
+        background: #f1f5f9;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 14px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #cbd5e1;
+      }
+      .url {
+        margin-left: 12px;
+        flex: 1;
+        height: 22px;
+        border-radius: 6px;
+        background: #fff;
+        border: 1px solid var(--line);
+        font-size: 11px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+      }
+      .site {
+        padding: 0 34px;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 54px;
+        border-bottom: 1px solid var(--line);
+        margin: 0 -34px;
+        padding: 0 34px;
+      }
+      .logo {
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .links {
+        display: flex;
+        gap: 18px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .hero {
+        padding-top: 34px;
+        position: relative;
+      }
+      .hero-h {
+        position: relative;
+        display: inline-block;
+        font-size: 38px;
+        line-height: 1.1;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        padding: 6px 12px;
+        margin: 0 -12px;
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+        background: rgba(37, 99, 235, 0.08);
+      }
+      .hero-h em {
+        position: absolute;
+        left: -2px;
+        top: -22px;
+        font: 600 11px/1 "Inter";
+        font-style: normal;
+        background: var(--accent);
+        color: #fff;
+        padding: 5px 8px;
+        white-space: nowrap;
+        letter-spacing: 0;
+      }
+      .hero p {
+        margin-top: 16px;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--muted);
+        max-width: 360px;
+      }
+      .btn {
+        display: inline-block;
+        margin-top: 18px;
+        background: var(--ink);
+        color: #fff;
+        font: 600 13px "Inter";
+        padding: 10px 18px;
+        border-radius: 999px;
+      }
+      .cards {
+        position: absolute;
+        left: 34px;
+        right: 34px;
+        bottom: 22px;
+        display: flex;
+        gap: 12px;
+      }
+      .card {
+        flex: 1;
+        height: 54px;
+        border-radius: 10px;
+        background: #f1f5f9;
+      }
+      .cursor {
+        position: absolute;
+        left: 372px;
+        top: 176px;
+        width: 26px;
+        filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+      }
+
+      /* admin */
+      .a-head {
+        height: 52px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+      }
+      .crumbs {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .crumbs b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .status {
+        font-size: 11px;
+        font-weight: 600;
+        color: #b45309;
+        background: #fef3c7;
+        padding: 4px 9px;
+        border-radius: 999px;
+      }
+      .a-body {
+        padding: 18px 22px;
+      }
+      .sec {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin-bottom: 12px;
+      }
+      .row {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin-bottom: 8px;
+        background: #fff;
+      }
+      .row-h {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        height: 38px;
+        background: #f8fafc;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .row.open .row-h {
+        border-bottom: 1px solid var(--line);
+        border-radius: 8px 8px 0 0;
+      }
+      .grip {
+        color: #cbd5e1;
+        letter-spacing: -2px;
+        font-size: 11px;
+      }
+      .num {
+        color: var(--muted);
+      }
+      .pill {
+        background: #fff;
+        border: 1px solid var(--line);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-weight: 600;
+      }
+      .chev {
+        margin-left: auto;
+        color: #94a3b8;
+      }
+      .fields {
+        padding: 14px 14px 6px;
+      }
+      .f {
+        margin-bottom: 12px;
+      }
+      .f label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 5px;
+      }
+      .in {
+        height: 38px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        font-size: 14px;
+        background: #fff;
+      }
+      .in.focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+      }
+      .caret {
+        display: inline-block;
+        width: 2px;
+        height: 18px;
+        background: var(--accent);
+        margin-left: 1px;
+      }
+
+      /* arrow */
+      .arrow {
+        position: absolute;
+        left: 598px;
+        top: 378px;
+        width: 84px;
+      }
+      .bubble {
+        position: absolute;
+        left: 603px;
+        top: 340px;
+        background: var(--accent);
+        color: #fff;
+        font: 600 11px "Inter";
+        padding: 5px 9px;
+        border-radius: 999px;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.5);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid"></div>
+
+    <header>
+      <span class="pkg">@nsmnia/payload-click-to-edit</span>
+      <h1>Click it. <span>Edit it.</span></h1>
+      <p class="tag">
+        Jump from Live Preview straight to the block and field behind any
+        element.
+      </p>
+    </header>
+
+    <div class="label l">Live Preview</div>
+    <div class="label r">Admin</div>
+
+    <section class="panel preview">
+      <div class="bar">
+        <i class="dot"></i><i class="dot"></i><i class="dot"></i
+        ><span class="url">example.com</span>
+      </div>
+      <div class="site">
+        <div class="nav">
+          <span class="logo">Acme</span
+          ><span class="links"
+            ><span>Product</span><span>Pricing</span><span>Blog</span></span
+          >
+        </div>
+        <div class="hero">
+          <div class="hero-h"><em>Edit:&nbsp;hero</em>Welcome to our site</div>
+          <p>Build faster with a CMS your whole team enjoys editing.</p>
+          <span class="btn">Get started</span>
+        </div>
+        <div class="cards">
+          <i class="card"></i><i class="card"></i><i class="card"></i>
+        </div>
+      </div>
+      <svg class="cursor" viewBox="0 0 24 24" fill="none">
+        <path
+          d="M4 2l15 9-6.5 1.5L9 19 4 2z"
+          fill="#0f172a"
+          stroke="#fff"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </section>
+
+    <span class="bubble">click</span>
+    <svg class="arrow" viewBox="0 0 84 30" fill="none">
+      <path
+        d="M4 15h68"
+        stroke="#60a5fa"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-dasharray="2 7"
+      />
+      <path
+        d="M66 6l12 9-12 9"
+        stroke="#60a5fa"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+
+    <section class="panel admin">
+      <div class="a-head">
+        <span class="crumbs">Pages / <b>Home</b></span
+        ><span class="status">Draft</span>
+      </div>
+      <div class="a-body">
+        <div class="sec">Layout</div>
+        <div class="row open">
+          <div class="row-h">
+            <span class="grip">⋮⋮</span><span class="num">01</span
+            ><span class="pill">Hero</span><span class="chev">⌃</span>
+          </div>
+          <div class="fields">
+            <div class="f">
+              <label>Heading</label>
+              <div class="in focus">
+                Welcome to our site<i class="caret"></i>
+              </div>
+            </div>
+            <div class="f">
+              <label>Subheading</label>
+              <div class="in" style="color: #64748b">
+                Build faster with a CMS your whole team…
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-h">
+            <span class="grip">⋮⋮</span><span class="num">02</span
+            ><span class="pill">Section</span><span class="chev">⌄</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-h">
+            <span class="grip">⋮⋮</span><span class="num">03</span
+            ><span class="pill">Section</span><span class="chev">⌄</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

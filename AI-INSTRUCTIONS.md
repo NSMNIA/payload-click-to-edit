@@ -119,7 +119,7 @@ Mark the elements that show a field:
 ### Rules
 
 - **Pass `isPreview` down as a prop from where it is already known** (e.g. from the page that has `draft`). Do not call `draftMode()` inside leaf components.
-- The innermost marked element wins, so marking a block **and** its key fields is fine. Marking the block alone already works: clicks inside it are matched to a field by their text.
+- The innermost marked element wins, so marking a block **and** its key fields is fine. Marking the block alone already works: the overlay outlines the exact element under the cursor (button, heading, image…) and clicks are matched to a field by that element's text.
 - Start with blocks of the collection the user cares about. Add field-level markers only where text matching is ambiguous (identical texts in one block) or for non-text things (images).
 - Do not change production output: with `isPreview` false there must be no extra DOM or attributes.
 - Keep the project's style (types, lint). Do not add `any` to make spreads compile; `{...(isPreview && editable(...))}` type-checks as is.

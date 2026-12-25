@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mountOverlay } from "../src/dom/overlay.js";
+import { mountOverlay, resolveTarget } from "../src/dom/overlay.js";
 import { editable } from "../src/shared.js";
 import { $ } from "./helpers.js";
 
@@ -98,6 +98,21 @@ describe("mountOverlay", () => {
     expect(document.body.textContent).not.toContain("Edit: heading");
   });
 
+  const block = () => {
+    document.body.innerHTML = `
+      <section ${attrs(editable("layout.0", "hero"))}>
+        <div id="pad">
+          <h1 id="title">Welcome</h1>
+          <a id="cta" href="/go"><span id="inner">Get started</span></a>
+          <img id="pic" alt="A horse" src="x.png" />
+          <div id="bare">Loose text</div>
+        </div>
+      </section>`;
+    const post = vi.spyOn(window.parent, "postMessage");
+    unmount = mountOverlay({ adminOrigin: "https://admin.example.com" });
+    return post;
+  };
+
   describe("colour", () => {
     it("uses the default colour", () => {
       setup();
@@ -118,6 +133,60 @@ describe("mountOverlay", () => {
         color: "tomato",
       });
       expect(box().style.cssText).toContain("tomato");
+    });
+  });
+
+  describe("exact element", () => {
+    it("targets the button inside a block, not the block", () => {
+      block();
+      const hit = resolveTarget($("#inner"));
+      expect(hit?.highlight).toBe($("#cta"));
+      expect(hit?.kind).toBe("link");
+      expect(hit?.editable).toBe($("section"));
+    });
+
+    it("labels the hovered element", () => {
+      block();
+      $("#inner").dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      expect(document.body.textContent).toContain("Edit: hero · link");
+    });
+
+    it("sends the block path with the text of the clicked element", () => {
+      const post = block();
+      $("#inner").click();
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "layout.0", text: "Get started" }),
+        "https://admin.example.com"
+      );
+    });
+
+    it("uses the alt text for images", () => {
+      const post = block();
+      $("#pic").click();
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "layout.0", text: "A horse" }),
+        "https://admin.example.com"
+      );
+      expect(resolveTarget($("#pic"))?.kind).toBe("image");
+    });
+
+    it("targets a bare element that holds text", () => {
+      block();
+      expect(resolveTarget($("#bare"))?.highlight).toBe($("#bare"));
+    });
+
+    it("falls back to the whole block on padding", () => {
+      block();
+      const hit = resolveTarget($("#pad"));
+      expect(hit?.highlight).toBe($("section"));
+      expect(hit?.kind).toBe("block");
+    });
+
+    it("keeps a field marker as the target", () => {
+      setup();
+      const hit = resolveTarget($("h1"));
+      expect(hit?.highlight).toBe($("h1"));
+      expect(hit?.kind).toBe("field");
     });
   });
 });

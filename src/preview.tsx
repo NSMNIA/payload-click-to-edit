@@ -46,8 +46,8 @@ export const ClickToEdit = ({
     return mountOverlay({
       adminOrigin: adminOrigin ?? detectAdminOrigin(),
       color,
-      formatLabel: (label) =>
-        (formatLabelRef.current ?? defaultFormatLabel)(label),
+      formatLabel: (label, kind) =>
+        (formatLabelRef.current ?? defaultFormatLabel)(label, kind),
     });
   }, [adminOrigin, color]);
 
