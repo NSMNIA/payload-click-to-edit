@@ -1,6 +1,6 @@
 {
   "name": "@nsmnia/payload-click-to-edit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Click an element in Payload's Live Preview to jump to its block and field in the admin.",
   "keywords": [
     "click-to-edit",
