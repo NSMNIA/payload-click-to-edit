@@ -29,7 +29,7 @@ const detectAdminOrigin = (): string => {
  */
 export const ClickToEdit = ({
   adminOrigin,
-  color,
+  colors,
   formatLabel,
 }: ClickToEditProps) => {
   // Read the latest formatLabel without re-mounting the overlay when an inline
@@ -38,6 +38,8 @@ export const ClickToEdit = ({
   useEffect(() => {
     formatLabelRef.current = formatLabel;
   });
+  // An inline `colors` object changes identity on every render; compare by value.
+  const colorsKey = JSON.stringify(colors ?? {});
 
   useEffect(() => {
     if (window.self === window.top) {
@@ -45,11 +47,11 @@ export const ClickToEdit = ({
     }
     return mountOverlay({
       adminOrigin: adminOrigin ?? detectAdminOrigin(),
-      color,
+      colors: JSON.parse(colorsKey) as typeof colors,
       formatLabel: (label, kind) =>
         (formatLabelRef.current ?? defaultFormatLabel)(label, kind),
     });
-  }, [adminOrigin, color]);
+  }, [adminOrigin, colorsKey]);
 
   return null;
 };

@@ -25,6 +25,19 @@ describe("clickToEditPlugin", () => {
     ]);
   });
 
+  it("passes the colours to the client", () => {
+    const colors = {
+      admin: "var(--theme-success-500)",
+      background: "var(--navy)",
+      foreground: "#fff",
+      outline: "var(--brand)",
+    };
+    const config = clickToEditPlugin({ colors })(base) as Config;
+    expect(config.admin?.components?.providers).toMatchObject([
+      { clientProps: { colors } },
+    ]);
+  });
+
   it("keeps existing providers and admin settings", () => {
     const existing = {
       ...base,

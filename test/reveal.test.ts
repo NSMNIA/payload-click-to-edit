@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { revealTarget } from "../src/dom/reveal.js";
 import { $ } from "./helpers.js";
@@ -52,6 +52,27 @@ describe("revealTarget", () => {
   });
   afterEach(() => {
     document.body.innerHTML = "";
+  });
+
+  it("flashes in Payload's own colour unless one is given", async () => {
+    const animate = vi.fn();
+    Element.prototype.animate = animate;
+    const section = row("layout-row-0", [input("layout.0.heading", "Hi")]);
+    document.body.append(section);
+
+    await revealTarget({ path: "layout.0.heading", text: "" });
+    expect(JSON.stringify(animate.mock.calls[0]?.[0])).toContain(
+      "var(--theme-success-500"
+    );
+
+    await revealTarget({
+      color: "var(--brand)",
+      path: "layout.0.heading",
+      text: "",
+    });
+    expect(JSON.stringify(animate.mock.calls[1]?.[0])).toContain(
+      "var(--brand)"
+    );
   });
 
   it("focuses a field by its path inside a collapsed, lazily rendered row", async () => {

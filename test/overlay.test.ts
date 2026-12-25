@@ -24,6 +24,10 @@ describe("editable", () => {
 /** The outline element the overlay appends to the body. */
 const box = () => $("body > div:last-child");
 
+const variable = (name: string) =>
+  box().style.getPropertyValue(`--click-to-edit-${name}`);
+const colour = () => variable("outline");
+
 describe("mountOverlay", () => {
   let unmount: (() => void) | undefined;
   afterEach(() => {
@@ -70,7 +74,10 @@ describe("mountOverlay", () => {
   it("ignores clicks outside editable elements", () => {
     const post = setup();
     $("#outside").click();
-    expect(post).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "payload-click-to-edit:select" }),
+      expect.anything()
+    );
   });
 
   it("blocks the default action, except with Cmd/Ctrl held", () => {
@@ -113,26 +120,98 @@ describe("mountOverlay", () => {
     return post;
   };
 
-  describe("colour", () => {
-    it("uses the default colour", () => {
+  describe("colours", () => {
+    const ADMIN = "https://admin.example.com";
+    const CONFIG = "payload-click-to-edit:config";
+    const fromAdmin = (data: unknown, origin = ADMIN) =>
+      window.dispatchEvent(
+        new MessageEvent("message", { data, origin, source: window })
+      );
+
+    it("leaves the colours to the site's CSS variables by default", () => {
       setup();
-      expect(box().style.cssText).toContain("rgb(37, 99, 235)");
+      expect(colour()).toBe("");
+      expect(box().style.cssText).toContain("var(--click-to-edit-outline");
     });
 
-    it("accepts any CSS colour, not just hex", () => {
+    it("accepts any CSS colour or site variable through the option", () => {
       document.body.innerHTML = "<p>x</p>";
       unmount = mountOverlay({
-        adminOrigin: "https://admin.example.com",
-        color: "rgb(220, 38, 38)",
+        adminOrigin: ADMIN,
+        colors: { outline: "tomato" },
       });
-      expect(box().style.cssText).toContain("rgb(220, 38, 38)");
+      expect(colour()).toBe("tomato");
       unmount();
 
       unmount = mountOverlay({
-        adminOrigin: "https://admin.example.com",
-        color: "tomato",
+        adminOrigin: ADMIN,
+        colors: { outline: "var(--brand)" },
       });
-      expect(box().style.cssText).toContain("tomato");
+      expect(colour()).toBe("var(--brand)");
+    });
+
+    it("asks the admin for its config and applies the colours it sends", () => {
+      const post = vi.spyOn(window.parent, "postMessage");
+      document.body.innerHTML = "<p>x</p>";
+      unmount = mountOverlay({ adminOrigin: ADMIN });
+      expect(post).toHaveBeenCalledWith(
+        { type: "payload-click-to-edit:ready" },
+        ADMIN
+      );
+      fromAdmin({ colors: { outline: "var(--brand)" }, type: CONFIG });
+      expect(colour()).toBe("var(--brand)");
+    });
+
+    it("ignores config from another origin and unsafe values", () => {
+      document.body.innerHTML = "<p>x</p>";
+      unmount = mountOverlay({ adminOrigin: ADMIN });
+      fromAdmin(
+        { colors: { outline: "red" }, type: CONFIG },
+        "https://evil.example.com"
+      );
+      fromAdmin({
+        colors: { outline: "red;}body{display:none" },
+        type: CONFIG,
+      });
+      fromAdmin({
+        colors: { outline: "url(https://evil.example.com/x)" },
+        type: CONFIG,
+      });
+      expect(colour()).toBe("");
+    });
+
+    it("sets the label background and foreground separately", () => {
+      document.body.innerHTML = "<p>x</p>";
+      unmount = mountOverlay({
+        adminOrigin: ADMIN,
+        colors: {
+          background: "var(--navy)",
+          foreground: "#fff8e7",
+          outline: "tomato",
+        },
+      });
+      expect(colour()).toBe("tomato");
+      expect(variable("background")).toBe("var(--navy)");
+      expect(variable("foreground")).toBe("#fff8e7");
+    });
+
+    it("decides per colour: an option wins, the rest comes from the admin", () => {
+      document.body.innerHTML = "<p>x</p>";
+      unmount = mountOverlay({
+        adminOrigin: ADMIN,
+        colors: { outline: "tomato" },
+      });
+      fromAdmin({
+        colors: {
+          background: "var(--navy)",
+          foreground: "red;}x{",
+          outline: "blue",
+        },
+        type: CONFIG,
+      });
+      expect(colour()).toBe("tomato");
+      expect(variable("background")).toBe("var(--navy)");
+      expect(variable("foreground")).toBe("");
     });
   });
 

@@ -1,6 +1,19 @@
 import { isRowPath } from "../path.js";
-import { LABEL_ATTRIBUTE, MESSAGE_TYPE, PATH_ATTRIBUTE } from "../shared.js";
-import type { ClickToEditMessage } from "../shared.js";
+import {
+  CONFIG_TYPE,
+  LABEL_ATTRIBUTE,
+  MESSAGE_TYPE,
+  PATH_ATTRIBUTE,
+  READY_TYPE,
+  PREVIEW_COLOR_KEYS,
+  colorVariable,
+  isSafeColor,
+} from "../shared.js";
+import type {
+  PreviewColors,
+  ClickToEditConfigMessage,
+  ClickToEditMessage,
+} from "../shared.js";
 
 /** What the highlighted element is, shown in the hover label. */
 export type TargetKind =
@@ -24,10 +37,10 @@ export interface OverlayOptions {
    */
   formatLabel?: (label: string, kind: TargetKind) => string;
   /**
-   * Highlight colour: any CSS colour (`#e11d48`, `rgb(…)`, `tomato`,
-   * `var(--brand)`). Default `#2563eb`.
+   * Colours of this page. They win over the plugin's `colors` and over the
+   * `--click-to-edit-outline|background|foreground` CSS variables.
    */
-  color?: string;
+  colors?: PreviewColors;
 }
 
 const MAX_TEXT = 300;
@@ -160,17 +173,29 @@ export const defaultFormatLabel = (label: string, kind: TargetKind): string =>
 export const mountOverlay = ({
   adminOrigin,
   formatLabel = defaultFormatLabel,
-  color = "#2563eb",
+  colors = {},
 }: OverlayOptions): (() => void) => {
   const box = document.createElement("div");
   const tag = document.createElement("span");
+  // Colours are custom properties, so the site can set them in its own CSS
+  // (`:root { --click-to-edit-outline: var(--brand) }`) and an option or the
+  // admin's config can override them on the box.
+  const COLOR = "var(--click-to-edit-outline, #2563eb)";
+  const BACKGROUND = `var(--click-to-edit-background, ${COLOR})`;
+  const FOREGROUND = "var(--click-to-edit-foreground, #fff)";
   box.style.cssText =
     "position:fixed;pointer-events:none;z-index:2147483647;display:none;" +
-    `outline:2px solid ${color};outline-offset:-2px;background:color-mix(in srgb, ${color} 8%, transparent);` +
+    `outline:2px solid ${COLOR};outline-offset:-2px;background:color-mix(in srgb, ${COLOR} 8%, transparent);` +
     "transition:top .06s,left .06s,width .06s,height .06s";
   tag.style.cssText =
-    `position:absolute;top:-22px;left:0;background:${color};color:#fff;` +
+    `position:absolute;top:-22px;left:0;background:${BACKGROUND};color:${FOREGROUND};` +
     "font:600 11px/1 system-ui,sans-serif;padding:4px 6px;white-space:nowrap";
+  for (const key of PREVIEW_COLOR_KEYS) {
+    const value = colors[key];
+    if (value !== undefined) {
+      box.style.setProperty(colorVariable(key), value);
+    }
+  }
   box.append(tag);
   document.body.append(box);
 
@@ -229,6 +254,29 @@ export const mountOverlay = ({
     place();
   };
 
+  // For each colour without an option, take the ones set in the plugin config: the admin
+  // sends it once we say we are listening. Only the admin frame is believed.
+  const onConfig = (event: MessageEvent<Partial<ClickToEditConfigMessage>>) => {
+    if (
+      event.source !== window.parent ||
+      event.origin !== adminOrigin ||
+      event.data?.type !== CONFIG_TYPE
+    ) {
+      return;
+    }
+    for (const key of PREVIEW_COLOR_KEYS) {
+      const value = event.data.colors?.[key];
+      // An option on the component wins over the plugin config.
+      if (colors[key] === undefined && isSafeColor(value)) {
+        box.style.setProperty(colorVariable(key), value);
+      }
+    }
+  };
+  if (PREVIEW_COLOR_KEYS.some((key) => colors[key] === undefined)) {
+    window.addEventListener("message", onConfig);
+    window.parent.postMessage({ type: READY_TYPE }, adminOrigin);
+  }
+
   document.addEventListener("mouseover", onOver);
   document.addEventListener("click", onClick, true);
   document.documentElement.addEventListener("mouseleave", onLeave);
@@ -241,6 +289,7 @@ export const mountOverlay = ({
     document.documentElement.removeEventListener("mouseleave", onLeave);
     window.removeEventListener("scroll", place, true);
     window.removeEventListener("resize", place);
+    window.removeEventListener("message", onConfig);
     box.remove();
   };
 };

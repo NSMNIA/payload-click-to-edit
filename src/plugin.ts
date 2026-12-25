@@ -1,5 +1,7 @@
 import type { Config, Plugin } from "payload";
 
+import type { ClickToEditColors } from "./shared.js";
+
 export interface ClickToEditPluginOptions {
   /** Turn the plugin off without removing it. Default `true`. */
   enabled?: boolean;
@@ -8,6 +10,14 @@ export interface ClickToEditPluginOptions {
    * admin's own origin (e.g. `["https://www.example.com"]`).
    */
   allowedOrigins?: string[];
+  /**
+   * Colours: `outline`, `background` and `foreground` for the website in the
+   * Live Preview, `admin` for the flash in the admin. Any CSS colour, or a
+   * variable of the site (`"var(--brand)"`, resolved on the frontend). The
+   * `colors` prop of `<ClickToEdit />` wins; without either, the site can set
+   * `--click-to-edit-outline|background|foreground` in its own CSS.
+   */
+  colors?: ClickToEditColors;
 }
 
 const ADMIN_COMPONENT = "@nsmnia/payload-click-to-edit/admin#ClickToEditAdmin";
@@ -41,7 +51,10 @@ export const clickToEditPlugin =
           providers: [
             ...providers,
             {
-              clientProps: { allowedOrigins: options.allowedOrigins ?? [] },
+              clientProps: {
+                allowedOrigins: options.allowedOrigins ?? [],
+                colors: options.colors,
+              },
               path: ADMIN_COMPONENT,
             },
           ],

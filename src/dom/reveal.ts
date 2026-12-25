@@ -57,10 +57,17 @@ const findFieldByPath = (path: string): HTMLElement | null => {
     : (el.querySelector<HTMLElement>(FIELD_SELECTOR) ?? el);
 };
 
-const flash = (el: HTMLElement) => {
+/**
+ * The admin keeps to Payload's own look: the same green as its focus ring
+ * (`--theme-success-500`), so it follows the admin's theme. The site's colour
+ * only applies to the outline in the preview.
+ */
+const DEFAULT_FLASH_COLOR = "var(--theme-success-500, #2563eb)";
+
+const flash = (el: HTMLElement, color = DEFAULT_FLASH_COLOR) => {
   el.animate?.(
     [
-      { outline: "2px solid #2563eb", outlineOffset: "2px" },
+      { outline: `2px solid ${color}`, outlineOffset: "2px" },
       { outline: "2px solid transparent", outlineOffset: "2px" },
     ],
     { duration: 1600, easing: "ease-out" }
@@ -75,7 +82,11 @@ const flash = (el: HTMLElement) => {
 export const revealTarget = async ({
   path,
   text,
-}: Pick<ClickToEditMessage, "path" | "text">): Promise<HTMLElement | null> => {
+  color,
+}: Pick<ClickToEditMessage, "path" | "text"> & {
+  /** Colour of the flash. Default: Payload's own focus colour. */
+  color?: string;
+}): Promise<HTMLElement | null> => {
   let row: HTMLElement | null = null;
   for (const id of rowIds(path)) {
     // A nested row only exists once the row around it has rendered its fields.
@@ -130,7 +141,7 @@ export const revealTarget = async ({
     return null;
   }
   target.scrollIntoView({ behavior: "smooth", block: "center" });
-  flash(target);
+  flash(target, color);
   if (field) {
     // Inputs in a row that is still animating open ignore focus(), so retry.
     for (let i = 0; i < 10 && document.activeElement !== field; i += 1) {

@@ -131,6 +131,7 @@ Cmd/Ctrl-click is never intercepted, so you can still follow links in the previe
 | --- | --- | --- |
 | `enabled` | `true` | Turn the plugin off without removing it. |
 | `allowedOrigins` | `[]` | Origins the preview is served from when that isn't the admin's own origin, e.g. `["https://www.example.com"]`. The admin's own origin is always accepted. |
+| `colors` | see [Colours](#colours) | `{ outline, background, foreground, admin }`: the colours of the highlight on the website and of the flash in the admin. |
 
 ### `<ClickToEdit />`
 
@@ -138,15 +139,51 @@ Cmd/Ctrl-click is never intercepted, so you can still follow links in the previe
 | --- | --- | --- |
 | `adminOrigin` | detected | Origin of the admin framing the page. Detected from `ancestorOrigins` / `document.referrer`; set it if your setup hides both. Messages are only sent to this origin. |
 | `formatLabel` | `` (label, kind) => `Edit: ${label} · ${kind}` `` | Text of the hover label (translate it here). `kind` is `heading`, `text`, `link`, `button`, `image`, `video`, `item`, `input`, `field` or `block`; the default leaves it out for `field` and `block`. |
-| `color` | `#2563eb` | Highlight colour: any CSS colour (`#e11d48`, `rgb(…)`, `tomato`, `var(--brand)`). The fill is the same colour at 8%. |
+| `colors` | from config | `{ outline, background, foreground }` for this page. Wins over the plugin's `colors` and the CSS variables. |
 
-### Matching your brand
+### Colours
+
+One object, `colors`, in the plugin (and, per page, on `<ClickToEdit />`):
+
+| Key | Where | Default |
+| --- | --- | --- |
+| `outline` | website: the outline and its faint fill | `#2563eb` |
+| `background` | website: background of the hover label | same as `outline` |
+| `foreground` | website: text of the hover label | `#fff` |
+| `admin` | admin: the flash on the field you land on | Payload's own focus colour (`--theme-success-500`), so it follows the admin theme |
+
+Every value can be a hex, any CSS colour or a variable of the site, e.g. `var(--brand)`. Variables are resolved on the website, so they follow the site's theme and dark mode.
+
+```ts
+// payload.config.ts
+clickToEditPlugin({
+  colors: {
+    outline: "var(--brand)",
+    foreground: "var(--brand-foreground)",
+    admin: "var(--theme-success-500)",
+  },
+});
+```
+
+For each website colour, the first match wins:
+
+1. `colors` on `<ClickToEdit />`,
+2. `colors` in the plugin in `payload.config.ts` (the admin passes it to the preview),
+3. the CSS variable `--click-to-edit-outline`, `--click-to-edit-background` or `--click-to-edit-foreground` in the site's own CSS,
+4. the default.
+
+```css
+/* the CSS route, without touching the Payload config */
+:root {
+  --click-to-edit-outline: var(--brand);
+  --click-to-edit-foreground: var(--brand-foreground);
+}
+```
+
+The config values are only accepted from the admin frame, and only if they are a plain colour or `var(...)` expression.
 
 ```tsx
-<ClickToEdit
-  color="#e11d48"
-  formatLabel={(label, kind) => `Bewerk: ${label} (${kind})`}
-/>
+<ClickToEdit formatLabel={(label, kind) => `Bewerk: ${label} (${kind})`} />
 ```
 
 ## Frontend on another domain

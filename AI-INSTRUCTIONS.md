@@ -46,6 +46,7 @@ export default buildConfig({
 ```
 
 - If the Live Preview frontend is on a **different origin** than the admin, pass `allowedOrigins: ["https://frontend.example.com"]`.
+- **Colours:** the outline on the website defaults to blue. Look for the site's brand colour (a CSS variable such as `--primary`, `--brand`, `--accent` in its global CSS or theme) and pass it as `colors: { outline: "var(--that-variable)" }`. Prefer the variable over a hex value so it follows the site's theme. If the label text is unreadable on it (a light brand colour), also set `foreground` to the site's matching text colour, or `background` to a darker one. `admin` (the flash in the admin) defaults to Payload's own colour: leave it unset.
 - Run `payload generate:importmap` (the project's script), then format the generated file the way the repo does. Confirm the diff only adds `@nsmnia/payload-click-to-edit/admin`.
 - Do not hand-edit the import map.
 
