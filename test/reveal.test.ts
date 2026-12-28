@@ -64,6 +64,10 @@ describe("revealTarget", () => {
     expect(JSON.stringify(animate.mock.calls[0]?.[0])).toContain(
       "var(--theme-success-500"
     );
+    // Payload 4 has no `--theme-*` variables.
+    expect(JSON.stringify(animate.mock.calls[0]?.[0])).toContain(
+      "var(--color-border-selected-strong"
+    );
 
     await revealTarget({
       color: "var(--brand)",
@@ -145,5 +149,40 @@ describe("revealTarget", () => {
     expect(
       await revealTarget({ path: "layout.9.heading", text: "" })
     ).toBeNull();
+  });
+
+  // It used to keep trying for a moment, pulling the focus back.
+  it("leaves the focus alone once the field had it", async () => {
+    document.body.append(
+      row("layout-row-0", [
+        input("layout.0.heading", "Welcome"),
+        input("layout.0.label", "Read more"),
+      ])
+    );
+
+    const reveal = revealTarget({ path: "layout.0.heading", text: "" });
+    await vi.waitFor(
+      () => expect(document.activeElement?.id).toBe("field-layout__0__heading"),
+      { interval: 1 }
+    );
+    $<HTMLInputElement>("#field-layout__0__label").focus();
+    await reveal;
+
+    expect(document.activeElement?.id).toBe("field-layout__0__label");
+  });
+
+  it("drops an earlier click that is still opening its row", async () => {
+    document.body.append(
+      row("layout-row-0", [input("layout.0.heading", "Welcome")], {
+        collapsed: true,
+      }),
+      row("layout-row-1", [input("layout.1.heading", "Other")])
+    );
+
+    const first = revealTarget({ path: "layout.0.heading", text: "" });
+    await revealTarget({ path: "layout.1.heading", text: "" });
+
+    await expect(first).resolves.toBeNull();
+    expect(document.activeElement?.id).toBe("field-layout__1__heading");
   });
 }, 15_000);

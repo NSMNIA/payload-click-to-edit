@@ -1,0 +1,38 @@
+{
+  "name": "example-payload-4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pnpm:devPreinstall": "pnpm -C ../.. install --frozen-lockfile && pnpm -C ../.. build",
+    "dev": "next dev --port 3001",
+    "build": "payload build",
+    "start": "next start --port 3001",
+    "typecheck": "next typegen && tsc --noEmit",
+    "generate:importmap": "payload generate:importmap",
+    "generate:types": "payload generate:types",
+    "plugin:update": "pnpm install --force"
+  },
+  "dependencies": {
+    "@nsmnia/payload-click-to-edit": "file:../..",
+    "@payloadcms/db-sqlite": "4.0.0-beta.15",
+    "@payloadcms/live-preview-react": "4.0.0-beta.15",
+    "@payloadcms/next": "4.0.0-beta.15",
+    "@payloadcms/richtext-lexical": "4.0.0-beta.15",
+    "@payloadcms/ui": "4.0.0-beta.15",
+    "graphql": "^16.8.1",
+    "next": "16.5.3",
+    "payload": "4.0.0-beta.15",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "packageManager": "pnpm@12.25.1"
+}

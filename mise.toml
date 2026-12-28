@@ -1,0 +1,23 @@
+# Tool versions for this repo, locked in mise.lock (commit both).
+# pnpm is not listed: mise reads it from `packageManager` in package.json.
+min_version = "2026.9.5"
+
+[tools]
+actionlint = "1.7.12"
+# Also in the two URLs at the top of hk.pkl.
+hk = "2.19.0"
+# The publish workflow needs npm >= 11.5.1 (trusted publishing).
+node = "24"
+# actionlint uses it to check `run:` scripts, and silently skips them without it.
+shellcheck = "0.12.0"
+
+[settings]
+idiomatic_version_file_enable_tools = ["pnpm"]
+
+[env]
+_.path = ["node_modules/.bin"]
+HK_MISE = "1"
+
+[hooks]
+# `mise install` also sets up the git pre-commit hook.
+postinstall = "hk install --mise"

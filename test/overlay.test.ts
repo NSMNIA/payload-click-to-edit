@@ -162,6 +162,25 @@ describe("mountOverlay", () => {
       expect(colour()).toBe("var(--brand)");
     });
 
+    const fallback = "var(--click-to-edit-default-outline, #2f2f2f)";
+
+    it("defaults to Payload 3's primary colour", () => {
+      setup();
+      expect(box().style.cssText).toContain(fallback);
+    });
+
+    it("ignores an unsafe default colour from the admin", () => {
+      document.body.innerHTML = "<p>x</p>";
+      unmount = mountOverlay({ adminOrigin: ADMIN });
+      fromAdmin({
+        defaultOutline: "url(https://evil.example.com)",
+        type: CONFIG,
+      });
+      expect(variable("default-outline")).toBe("");
+      fromAdmin({ defaultOutline: "#0d99ff", type: CONFIG });
+      expect(variable("default-outline")).toBe("#0d99ff");
+    });
+
     it("ignores config from another origin and unsafe values", () => {
       document.body.innerHTML = "<p>x</p>";
       unmount = mountOverlay({ adminOrigin: ADMIN });
@@ -267,5 +286,109 @@ describe("mountOverlay", () => {
       expect(hit?.highlight).toBe($("h1"));
       expect(hit?.kind).toBe("field");
     });
+  });
+});
+
+const hover = (selector: string) => {
+  $(selector).dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  return $("body > div:last-child > span").textContent;
+};
+
+describe("row id markers", () => {
+  const ADMIN = "https://admin.example.com";
+  const hero = { blockType: "hero", id: "b1" };
+  const quote = { blockType: "quote", id: "b2" };
+  const item = { id: "r1" };
+
+  let unmount: (() => void) | undefined;
+  afterEach(() => {
+    unmount?.();
+    unmount = undefined;
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  const setup = (options: Partial<Parameters<typeof mountOverlay>[0]> = {}) => {
+    document.body.innerHTML = `
+      <section id="hero" ${attrs(editable(hero))}>
+        <h1 id="heading" ${attrs(editable(hero, "heading"))}><span id="span">Big title</span></h1>
+        <p id="text">Some text</p>
+        <div ${attrs(editable(quote))}><p id="nested">Nested text</p></div>
+        <ul><li id="row" ${attrs(editable(item))}></li></ul>
+        <div id="bare" ${attrs(editable(item, "cta.label"))}>Go</div>
+        <p ${attrs(editable("layout.0.link"))} id="path">Path</p>
+      </section>`;
+    const post = vi.spyOn(window.parent, "postMessage");
+    unmount = mountOverlay({ adminOrigin: ADMIN, ...options });
+    return post;
+  };
+
+  const sent = (post: ReturnType<typeof setup>, selector: string) => {
+    post.mockClear();
+    $(selector).click();
+    return post.mock.calls[0]?.[0];
+  };
+
+  const type = "payload-click-to-edit:select";
+
+  it("sends id and field for a field marker", () => {
+    const post = setup();
+    expect(sent(post, "#span")).toEqual({
+      field: "heading",
+      id: "b1",
+      text: "Big title",
+      type,
+    });
+    expect(resolveTarget($("#span"))?.highlight).toBe($("#heading"));
+    expect(resolveTarget($("#span"))?.kind).toBe("field");
+  });
+
+  it("treats an id without a field as a row", () => {
+    const post = setup();
+    expect(sent(post, "#text")).toEqual({ id: "b1", text: "Some text", type });
+    expect(resolveTarget($("#text"))?.highlight).toBe($("#text"));
+    expect(resolveTarget($("#hero"))?.kind).toBe("block");
+  });
+
+  it("uses the innermost marker, whether it has an id or a path", () => {
+    const post = setup();
+    expect(sent(post, "#nested")).toEqual({
+      id: "b2",
+      text: "Nested text",
+      type,
+    });
+    expect(sent(post, "#path")).toEqual({
+      path: "layout.0.link",
+      text: "Path",
+      type,
+    });
+  });
+
+  it("never labels an element with a raw id", () => {
+    setup();
+    expect(hover("#text")).toBe("Edit: hero · text");
+    expect(hover("#row")).toBe("Edit: item");
+    expect(hover("#bare")).toBe("Edit: cta.label");
+  });
+
+  it("translates the default label through `labels`", () => {
+    setup({ labels: { edit: "Bewerk", heading: "kop", item: "onderdeel" } });
+    expect(hover("#row")).toBe("Bewerk: onderdeel");
+    expect(hover("#text")).toBe("Bewerk: hero · text");
+    document.body.querySelector("#text")?.replaceWith(
+      Object.assign(document.createElement("h2"), {
+        id: "h2",
+        textContent: "Sub",
+      })
+    );
+    expect(hover("#h2")).toBe("Bewerk: hero · kop");
+  });
+
+  it("lets formatLabel win over labels", () => {
+    setup({
+      formatLabel: (name) => `custom ${name}`,
+      labels: { edit: "Bewerk" },
+    });
+    expect(hover("#text")).toBe("custom hero");
   });
 });

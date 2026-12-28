@@ -1,0 +1,25 @@
+amends "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Builtins.pkl"
+
+local linters = new Mapping {
+    ["oxlint"] = (Builtins.ox_lint) {
+        // Same as `pnpm lint`: the builtin's --deny-warnings would override oxlint.config.ts.
+        check = "oxlint --no-error-on-unmatched-pattern {{files}}"
+        fix = "oxlint --fix --no-error-on-unmatched-pattern {{files}}"
+    }
+    ["oxfmt"] = (Builtins.oxfmt) {
+        depends = "oxlint"
+        // Everything `pnpm format:check` covers; oxfmt.config.ts does the ignoring.
+        glob = "**/*"
+        check = "oxfmt --check --no-error-on-unmatched-pattern {{files}}"
+        fix = "oxfmt --write --no-error-on-unmatched-pattern {{files}}"
+    }
+    // Type errors depend on more than the changed files, so check the whole project.
+    ["tsc"] {
+        glob = List("**/*.ts", "**/*.tsx", "tsconfig*.json")
+        check = "tsc --noEmit"
+    }
+    ["actionlint"] = Builtins.actionlint
+}
+
+steps = linters

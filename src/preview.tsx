@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { defaultFormatLabel, mountOverlay } from "./dom/overlay.js";
 import type { OverlayOptions } from "./dom/overlay.js";
 
+export type { ClickToEditLabels } from "./dom/overlay.js";
 export type ClickToEditProps = Partial<OverlayOptions>;
 
 /** Where the admin lives, as seen from inside its Live Preview iframe. */
@@ -31,6 +32,7 @@ export const ClickToEdit = ({
   adminOrigin,
   colors,
   formatLabel,
+  labels,
 }: ClickToEditProps) => {
   // Read the latest formatLabel without re-mounting the overlay when an inline
   // function changes identity on every render.
@@ -38,20 +40,24 @@ export const ClickToEdit = ({
   useEffect(() => {
     formatLabelRef.current = formatLabel;
   });
-  // An inline `colors` object changes identity on every render; compare by value.
+  // Inline objects change identity on every render; compare them by value.
   const colorsKey = JSON.stringify(colors ?? {});
+  const labelsKey = JSON.stringify(labels ?? {});
 
   useEffect(() => {
     if (window.self === window.top) {
       return;
     }
+    const words = JSON.parse(labelsKey) as NonNullable<typeof labels>;
     return mountOverlay({
       adminOrigin: adminOrigin ?? detectAdminOrigin(),
       colors: JSON.parse(colorsKey) as typeof colors,
+      labels: words,
       formatLabel: (label, kind) =>
-        (formatLabelRef.current ?? defaultFormatLabel)(label, kind),
+        formatLabelRef.current?.(label, kind) ??
+        defaultFormatLabel(label, kind, words),
     });
-  }, [adminOrigin, colorsKey]);
+  }, [adminOrigin, colorsKey, labelsKey]);
 
   return null;
 };
