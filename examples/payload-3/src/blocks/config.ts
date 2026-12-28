@@ -44,4 +44,9 @@ const Columns: Block = {
   fields: [{ name: "content", type: "blocks", blocks: [Card] }],
 };
 
-export const layoutBlocks: Block[] = [Hero, Features, Columns];
+const RichTextBlock: Block = {
+  slug: "richText",
+  fields: [{ name: "body", type: "richText" }],
+};
+
+export const layoutBlocks: Block[] = [Hero, Features, Columns, RichTextBlock];

@@ -94,6 +94,14 @@ For exact targeting, or for things without text such as images, name the field:
 <a {...(isPreview && editable(block, "cta.label"))}>{block.cta.label}</a>
 ```
 
+For rich text, name the field on an element around it. A click anywhere inside focuses that editor:
+
+```tsx
+<div {...(isPreview && editable(block, "body"))}>
+  <RichText data={block.body} />
+</div>
+```
+
 Fields on the document itself (not in a block) are named on their own. Don't pass the document, only blocks and rows are found by id:
 
 ```tsx
