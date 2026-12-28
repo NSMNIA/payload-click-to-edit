@@ -1,5 +1,4 @@
 import { fieldId, isRowPath, rowIds } from "../path.js";
-import type { ClickToEditMessage } from "../shared.js";
 import { FIELD_SELECTOR, findBestField } from "./match.js";
 
 export const sleep = (ms: number): Promise<void> =>
@@ -8,7 +7,7 @@ export const sleep = (ms: number): Promise<void> =>
   });
 
 /** Poll `find` until it returns something or `timeout` ms have passed. */
-const poll = async <T>(
+export const poll = async <T>(
   find: () => T | null,
   timeout: number,
   onMiss?: () => void
@@ -25,8 +24,14 @@ const poll = async <T>(
   return null;
 };
 
-const byId = (id: string) =>
-  document.querySelector<HTMLElement>(`[id="${id}"]`);
+const byId = (id: string, root: ParentNode) =>
+  root.querySelector<HTMLElement>(`[id="${id}"]`);
+
+/** The element of the row a row path names, if it is rendered. */
+export const findRowElement = (
+  rowPath: string,
+  root: ParentNode = document
+): HTMLElement | null => byId(rowIds(rowPath).at(-1) ?? "", root);
 
 const openRow = async (row: HTMLElement) => {
   const toggle = row.querySelector<HTMLElement>(".collapsible__toggle");
@@ -44,11 +49,14 @@ const renderLazyFields = (scope: ParentNode) => {
 };
 
 /** The input behind a field path: Payload puts the id on it or a wrapper class on its container. */
-const findFieldByPath = (path: string): HTMLElement | null => {
+const findFieldByPath = (
+  path: string,
+  root: ParentNode
+): HTMLElement | null => {
   const id = fieldId(path);
   // Paths are checked with `isSafePath`, so the id needs no escaping.
   const el =
-    byId(id) ?? document.querySelector<HTMLElement>(`[class~="${id}"]`);
+    byId(id, root) ?? root.querySelector<HTMLElement>(`[class~="${id}"]`);
   if (!el) {
     return null;
   }
@@ -58,11 +66,13 @@ const findFieldByPath = (path: string): HTMLElement | null => {
 };
 
 /**
- * The admin keeps to Payload's own look: the same green as its focus ring
- * (`--theme-success-500`), so it follows the admin's theme. The site's colour
- * only applies to the outline in the preview.
+ * The admin keeps to Payload's own look: the colour of its focus ring, so it
+ * follows the admin's theme. Payload 3 names it `--theme-success-500`, Payload 4
+ * `--color-border-selected-strong`. The site's colour only applies to the
+ * outline in the preview.
  */
-const DEFAULT_FLASH_COLOR = "var(--theme-success-500, #2563eb)";
+const DEFAULT_FLASH_COLOR =
+  "var(--theme-success-500, var(--color-border-selected-strong, #2563eb))";
 
 const flash = (el: HTMLElement, color = DEFAULT_FLASH_COLOR) => {
   el.animate?.(
@@ -75,34 +85,73 @@ const flash = (el: HTMLElement, color = DEFAULT_FLASH_COLOR) => {
 };
 
 /**
+ * Render and open the rows a path runs through. Resolves with the innermost
+ * one, `undefined` when the path has none, or `null` when a row isn't there.
+ */
+export const openRows = async (
+  path: string,
+  root: ParentNode = document,
+  onRow?: (row: HTMLElement) => void
+): Promise<HTMLElement | null | undefined> => {
+  let row: HTMLElement | undefined;
+  for (const id of rowIds(path)) {
+    // A nested row only exists once the row around it has rendered its fields.
+    const parent: ParentNode = row ?? root;
+    const found = await poll(
+      () => byId(id, root),
+      2000,
+      () => renderLazyFields(parent)
+    );
+    if (!found) {
+      return null;
+    }
+    await openRow(found);
+    onRow?.(found);
+    row = found;
+  }
+  return row;
+};
+
+/** Counts the clicks, so that a newer one can take over from an older one. */
+let latest = 0;
+
+/**
  * Open the rows a path runs through, find the field (by path, or by the text
  * that was clicked when the path names a row), scroll to it and focus it.
  * Resolves with the element it ended on, or `null` when nothing was found.
+ * `onNotFound` is called when a row or the field the path names isn't there.
+ * A later call takes over: the earlier one no longer scrolls or focuses, and
+ * resolves with `null`.
  */
 export const revealTarget = async ({
   path,
   text,
   color,
-}: Pick<ClickToEditMessage, "path" | "text"> & {
+  onNotFound,
+  onRow,
+  root = document,
+}: {
+  path: string;
+  /** Clicked text, to find a field when the path names a row. */
+  text: string;
   /** Colour of the flash. Default: Payload's own focus colour. */
   color?: string;
+  onNotFound?: () => void;
+  /** Called for each row on the path once it is open, outermost first. */
+  onRow?: (row: HTMLElement) => void;
+  /** Where to look, when more than one form is open. */
+  root?: ParentNode;
 }): Promise<HTMLElement | null> => {
-  let row: HTMLElement | null = null;
-  for (const id of rowIds(path)) {
-    // A nested row only exists once the row around it has rendered its fields.
-    const parent: ParentNode = row ?? document;
-    row = await poll(
-      () => byId(id),
-      2000,
-      () => renderLazyFields(parent)
-    );
-    if (!row) {
-      return null;
-    }
-    await openRow(row);
+  latest += 1;
+  const turn = latest;
+  const isSuperseded = () => turn !== latest;
+  const row = await openRows(path, root, onRow);
+  if (row === null) {
+    onNotFound?.();
+    return null;
   }
 
-  const scope: ParentNode = row ?? document;
+  const scope: ParentNode = row ?? root;
   let field: HTMLElement | null;
 
   if (isRowPath(path)) {
@@ -130,22 +179,29 @@ export const revealTarget = async ({
     }
   } else {
     field = await poll(
-      () => findFieldByPath(path),
+      () => findFieldByPath(path, root),
       2000,
       () => renderLazyFields(scope)
     );
+    if (!field) {
+      onNotFound?.();
+    }
   }
 
   const target = field ?? row;
-  if (!target) {
+  if (!target || isSuperseded()) {
     return null;
   }
   target.scrollIntoView({ behavior: "smooth", block: "center" });
   flash(target, color);
   if (field) {
     // Inputs in a row that is still animating open ignore focus(), so retry.
-    for (let i = 0; i < 10 && document.activeElement !== field; i += 1) {
+    for (let i = 0; i < 10 && !isSuperseded(); i += 1) {
       field.focus({ preventScroll: true });
+      // Stop once it has worked: focus that moves afterwards is meant to.
+      if (document.activeElement === field) {
+        break;
+      }
       await sleep(100);
     }
   }

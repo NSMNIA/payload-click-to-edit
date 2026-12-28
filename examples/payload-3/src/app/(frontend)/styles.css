@@ -1,0 +1,53 @@
+body {
+  margin: 0;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: #1c1c1c;
+  background: #fff;
+}
+
+header,
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header,
+nav {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+section {
+  margin: 1rem 0;
+  padding: 1.5rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.eyebrow {
+  color: #666;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  background: #1c1c1c;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+}
+
+ul.grid {
+  padding: 0;
+}

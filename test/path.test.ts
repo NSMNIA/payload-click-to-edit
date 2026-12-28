@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { fieldId, isRowPath, isSafePath, rowIds, toPath } from "../src/path.js";
+import {
+  fieldId,
+  findRowPath,
+  isRowPath,
+  isSafePath,
+  rowIds,
+  toPath,
+} from "../src/path.js";
 
 describe("toPath", () => {
   it("joins segments", () => {
@@ -55,5 +62,36 @@ describe("isSafePath", () => {
     expect(isSafePath("")).toBe(false);
     expect(isSafePath(42)).toBe(false);
     expect(isSafePath(undefined)).toBe(false);
+  });
+});
+
+describe("findRowPath", () => {
+  const fields = {
+    id: { value: "doc" },
+    "layout.0.id": { value: "b1" },
+    "layout.0.meta.id": { value: "custom" },
+    "layout.1.id": { value: "b2" },
+    "layout.1.fields.blocks.0.id": { value: "nested" },
+    "layout.1.fields.blocks.0.quotes.1.id": { value: "item" },
+    "rows.0.id": { value: 7 },
+    "rows.1.id": {},
+    title: { value: "b1" },
+  };
+
+  it("finds blocks, nested blocks and array rows", () => {
+    expect(findRowPath(fields, "b2")).toBe("layout.1");
+    expect(findRowPath(fields, "nested")).toBe("layout.1.fields.blocks.0");
+    expect(findRowPath(fields, "item")).toBe(
+      "layout.1.fields.blocks.0.quotes.1"
+    );
+  });
+  it("compares numeric ids as strings", () => {
+    expect(findRowPath(fields, "7")).toBe("rows.0");
+  });
+  it("only matches row ids", () => {
+    expect(findRowPath(fields, "doc")).toBeNull();
+    expect(findRowPath(fields, "custom")).toBeNull();
+    expect(findRowPath(fields, "missing")).toBeNull();
+    expect(findRowPath(fields, "undefined")).toBeNull();
   });
 });

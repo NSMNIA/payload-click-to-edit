@@ -18,12 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          node-version: 24 # npm >= 11.5.1 is needed for trusted publishing
-          registry-url: https://registry.npmjs.org
-          cache: pnpm
+          cache: false # never restore a cache in a job that publishes
       - run: pnpm install --frozen-lockfile
 
       - name: Tag must match package.json
@@ -34,15 +31,14 @@ jobs:
             exit 1
           fi
 
-      - run: pnpm lint
-      - run: pnpm typecheck
+      - run: hk check --all
       - run: pnpm test
       - run: pnpm build
 
       - name: Publish
         run: |
           # Pre-releases (1.0.0-beta.1) go to the `next` tag, so `latest` stays stable.
-          if node -p "require('./package.json').version" | grep -q -- '-'; then
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             npm publish --provenance --access public --tag next --ignore-scripts
           else
             npm publish --provenance --access public --ignore-scripts
@@ -52,8 +48,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags="--generate-notes --verify-tag"
-          if node -p "require('./package.json').version" | grep -q -- '-'; then
-            flags="$flags --prerelease"
+          flags=(--generate-notes --verify-tag)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" $flags
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}"

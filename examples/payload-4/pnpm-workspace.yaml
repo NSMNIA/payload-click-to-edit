@@ -1,0 +1,7 @@
+# Makes this example its own pnpm project, separate from the plugin in ../..
+packages:
+  - .
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
