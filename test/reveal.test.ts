@@ -99,6 +99,47 @@ describe("revealTarget", () => {
     expect(document.activeElement).toBe(target);
   });
 
+  it.each([
+    ["by its data-field-path", 'data-field-path="layout.0.body"', ""],
+    [
+      "by its label, before Payload 3.85",
+      "",
+      '<label class="field-label" for="field-layout__0__body-a1b2">Body</label>',
+    ],
+  ])("focuses a rich text editor %s", async (_name, attribute, label) => {
+    const section = row("layout-row-0", [
+      `<div class="field-type rich-text-lexical" ${attribute}>${label}</div>`,
+    ]);
+    document.body.append(section);
+    // The editor mounts a moment after its container.
+    setTimeout(() => {
+      $(".rich-text-lexical", section).insertAdjacentHTML(
+        "beforeend",
+        '<div contenteditable="true" tabindex="0"></div>'
+      );
+    }, 300);
+
+    const target = await revealTarget({ path: "layout.0.body", text: "" });
+    expect(target?.getAttribute("contenteditable")).toBe("true");
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("ends on the container of a read-only rich text editor", async () => {
+    const onNotFound = vi.fn();
+    const section = row("layout-row-0", [
+      '<div class="field-type rich-text-lexical" data-field-path="layout.0.body"><div contenteditable="false"></div></div>',
+    ]);
+    document.body.append(section);
+
+    const target = await revealTarget({
+      onNotFound,
+      path: "layout.0.body",
+      text: "",
+    });
+    expect(target?.classList.contains("rich-text-lexical")).toBe(true);
+    expect(onNotFound).not.toHaveBeenCalled();
+  });
+
   it("focuses a top-level field", async () => {
     document.body.innerHTML = input("title", "Home");
     const target = await revealTarget({ path: "title", text: "" });

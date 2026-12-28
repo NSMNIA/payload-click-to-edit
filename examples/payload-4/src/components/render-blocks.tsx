@@ -1,4 +1,6 @@
 import { Editable, editable } from "@nsmnia/payload-click-to-edit/react";
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
+import { RichText } from "@payloadcms/richtext-lexical/react";
 
 import type { Page } from "@/payload-types";
 
@@ -53,6 +55,18 @@ const RenderBlock = ({
               </article>
             </Editable>
           ))}
+        </section>
+      );
+    }
+    case "richText": {
+      return (
+        <section {...(isPreview && editable(block))}>
+          <div {...(isPreview && editable(block, "body"))}>
+            {block.body && (
+              // Payload 4 types the stored state more loosely than Lexical does.
+              <RichText data={block.body as SerializedEditorState} />
+            )}
+          </div>
         </section>
       );
     }

@@ -29,6 +29,7 @@ Open **Pages → Sample page** and turn on Live Preview (the button next to "Pub
 
 - Click a heading, the button or a feature title: the row opens and the field gets focus.
 - Click a card: a block inside a block.
+- Click the rich text at the bottom: the editor gets focus. A database made before this block existed isn't filled again, so add a **Rich Text** block in the admin, or delete `example.db`.
 - Use the toolbar on the clicked block to move or remove it. The page uses autosave, so the preview follows.
 - Click "Sample page" at the top of the content: `editable("title")`.
 

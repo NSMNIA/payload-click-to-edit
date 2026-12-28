@@ -6,6 +6,32 @@ export const demoUser = {
   password: "demo-password",
 };
 
+/** Lexical's stored format, as far as the sample needs it. */
+const element = {
+  direction: null,
+  format: "" as const,
+  indent: 0,
+  version: 1,
+};
+
+const paragraph = (text: string) => ({
+  ...element,
+  type: "paragraph" as const,
+  textFormat: 0,
+  textStyle: "",
+  children: [
+    {
+      type: "text" as const,
+      text,
+      detail: 0,
+      format: 0,
+      mode: "normal" as const,
+      style: "",
+      version: 1,
+    },
+  ],
+});
+
 /** Fills an empty database with sample content. */
 export const seed = async (payload: Payload) => {
   // Seeding has no logged-in user. Payload 4 enforces access by default.
@@ -87,6 +113,19 @@ export const seed = async (payload: Payload) => {
               text: "Nested blocks move within their own list.",
             },
           ],
+        },
+        {
+          blockType: "richText",
+          body: {
+            root: {
+              ...element,
+              type: "root",
+              children: [
+                paragraph("Rich text works too."),
+                paragraph("Click it and the editor gets focus."),
+              ],
+            },
+          },
         },
       ],
     },

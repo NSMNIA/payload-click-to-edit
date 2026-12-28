@@ -48,21 +48,50 @@ const renderLazyFields = (scope: ParentNode) => {
   }
 };
 
-/** The input behind a field path: Payload puts the id on it or a wrapper class on its container. */
+/**
+ * The rich text editor's container: it has `data-field-path`, and before
+ * Payload 3.85 only its label names the path (`for="field-a__b-<form uuid>"`).
+ */
+const findRichText = (path: string, root: ParentNode): HTMLElement | null => {
+  const id = fieldId(path);
+  return (
+    root.querySelector<HTMLElement>(`[data-field-path="${path}"]`) ??
+    root.querySelector(
+      `.rich-text-lexical > label[for="${id}"], .rich-text-lexical > label[for^="${id}-"]`
+    )?.parentElement ??
+    null
+  );
+};
+
+/**
+ * The input behind a field path: Payload puts the id on it or a wrapper class on
+ * its container. The rich text editor has neither.
+ */
 const findFieldByPath = (
   path: string,
   root: ParentNode
 ): HTMLElement | null => {
   const id = fieldId(path);
-  // Paths are checked with `isSafePath`, so the id needs no escaping.
+  // Paths are checked with `isSafePath`, so they need no escaping.
   const el =
-    byId(id, root) ?? root.querySelector<HTMLElement>(`[class~="${id}"]`);
+    byId(id, root) ??
+    root.querySelector<HTMLElement>(`[class~="${id}"]`) ??
+    findRichText(path, root);
   if (!el) {
     return null;
   }
-  return el.matches(FIELD_SELECTOR)
-    ? el
-    : (el.querySelector<HTMLElement>(FIELD_SELECTOR) ?? el);
+  if (el.matches(FIELD_SELECTOR)) {
+    return el;
+  }
+  const input = el.querySelector<HTMLElement>(FIELD_SELECTOR);
+  if (input) {
+    return input;
+  }
+  // The editor mounts after its container. A read-only one is there, but has
+  // `contenteditable="false"`.
+  const isLoading =
+    el.matches(".rich-text-lexical") && !el.querySelector("[contenteditable]");
+  return isLoading ? null : el;
 };
 
 /**

@@ -147,6 +147,8 @@ In the component that maps a blocks field to components, give each block's root 
 
 No index or path is needed: the admin finds the row by its `id`.
 
+For rich text, put the field marker on an element around the renderer, e.g. `<div {...(isPreview && editable(block, "body"))}><RichText data={block.body} /></div>`. Blocks inside rich text can't be marked.
+
 ### Rules
 
 - **The block's `id` must reach the component** that renders the markup (`blockType` too, for the label). Check that props aren't destructured or mapped in a way that drops it; without an `id` there is no marker.

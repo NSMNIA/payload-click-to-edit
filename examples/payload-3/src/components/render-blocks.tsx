@@ -1,4 +1,5 @@
 import { Editable, editable } from "@nsmnia/payload-click-to-edit/react";
+import { RichText } from "@payloadcms/richtext-lexical/react";
 
 import type { Page } from "@/payload-types";
 
@@ -53,6 +54,15 @@ const RenderBlock = ({
               </article>
             </Editable>
           ))}
+        </section>
+      );
+    }
+    case "richText": {
+      return (
+        <section {...(isPreview && editable(block))}>
+          <div {...(isPreview && editable(block, "body"))}>
+            {block.body && <RichText data={block.body} />}
+          </div>
         </section>
       );
     }
